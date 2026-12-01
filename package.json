@@ -1,0 +1,17 @@
+{
+  "name": "course-status-and-payments",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A personal course progress and payment dashboard.",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "check": "node --check app.js && node --check model.js && node --check server.mjs && node --check build.mjs",
+    "test": "node --test",
+    "build": "node build.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

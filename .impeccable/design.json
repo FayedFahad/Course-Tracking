@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T13:40:50Z",
+  "title": "Course Status & Payments design system",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Action violet"
+      },
+      "background": {
+        "role": "neutral",
+        "displayName": "Page background"
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Panel surface"
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Supporting ink"
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Page title",
+        "purpose": "Header identity"
+      },
+      "metric": {
+        "displayName": "Metric",
+        "purpose": "Summary values"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Interface text"
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Compact metadata"
+      }
+    },
+    "shadows": [
+      {
+        "name": "brand",
+        "value": "0 3px 6px #5038ed20"
+      },
+      {
+        "name": "selected-view",
+        "value": "0 1px 3px #15233e12"
+      },
+      {
+        "name": "dialog",
+        "value": "0 20px 70px #0f172a30"
+      },
+      {
+        "name": "toast",
+        "value": "0 5px 22px #0f172a20"
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(.16, 1, .3, 1)"
+      },
+      {
+        "name": "dialog-arrival",
+        "value": ".18s"
+      },
+      {
+        "name": "progress-width",
+        "value": ".3s"
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide-min",
+        "value": "1500px"
+      },
+      {
+        "name": "compact-max",
+        "value": "1150px"
+      },
+      {
+        "name": "semester-wrap-max",
+        "value": "1100px"
+      },
+      {
+        "name": "summary-two-columns-max",
+        "value": "850px"
+      },
+      {
+        "name": "mobile-max",
+        "value": "600px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "html": "<button class=\"ds-primary\">Add Course</button>",
+      "css": ".ds-primary{min-height:34px;padding:7px 12px;border:1px solid #422adb;border-radius:7px;background:#5038ed;color:#fff;font:500 12px/1.4 \"Segoe UI\",Arial,sans-serif}.ds-primary:hover{background:#4026d0}.ds-primary:focus-visible{outline:3px solid #7561df;outline-offset:3px}"
+    },
+    {
+      "name": "Client Badge",
+      "kind": "chip",
+      "html": "<span class=\"ds-client\">ARMOND</span>",
+      "css": ".ds-client{display:inline-flex;padding:2px 9px;border:1px solid #a4e9df;border-radius:20px;background:#effdfa;color:#13464b;font:11px/1.4 \"Segoe UI\",Arial,sans-serif}"
+    }
+  ],
+  "narrative": {
+    "overview": "Preserve the supplied light dashboard and CGPA dialog references.",
+    "keyCharacteristics": [
+      "White bordered panels and cool background",
+      "Violet actions and dark selected client tabs",
+      "Four desktop summary columns and two mobile columns",
+      "Compact editable course records"
+    ],
+    "rules": [],
+    "dos": [
+      "Keep labels with color",
+      "Preserve keyboard focus",
+      "Contain table scrolling"
+    ],
+    "donts": [
+      "Do not fabricate unset grades, years, or payment states"
+    ]
+  }
+}

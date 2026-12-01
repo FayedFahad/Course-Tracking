@@ -1,0 +1,75 @@
+# Course Status & Payments
+
+A responsive client, course, grade, and payment dashboard based on your supplied screenshots. Built with plain HTML, CSS, and JavaScript, with no external packages or API keys.
+
+## Run locally
+
+```sh
+npm run dev
+```
+
+Open [localhost:5173](http://localhost:5173). Node.js 20 or newer is required.
+
+## Deploy to Vercel
+
+Import this repository into Vercel. The included `vercel.json` sets the framework to Other, runs `npm run build`, and deploys `dist`. No environment variables are required. See [Vercel project configuration](https://vercel.com/docs/project-configuration) for the configuration reference.
+
+```sh
+npm run build
+```
+
+Only the five public website files are copied to `dist`; documentation, tests, and local tooling are excluded.
+
+## Clients and courses
+
+Use **Add Client** to create a client, then add courses from that client's tab. Course details can be edited directly in the table or through the edit form. Table, card, and grouped views are available, along with search, filtering, bulk status updates, and deletion.
+
+The initial 36 course records come from your supplied tracker: 12 each for ARMOND, STEVE, and MAC, and none for THEO. Original blank grades, payment fields, and amounts remain blank.
+
+The original records did not include a year. They appear under **All semesters** until you edit them to assign the appropriate year and session. Years are not guessed from the new academic calendar.
+
+## Semester dashboard
+
+The selector opens on **Current** and automatically identifies the semester using the Asia/Dhaka date. Choose a named semester to view its courses and both sessions, or **All semesters** to view every course, including records with unknown years.
+
+Totals, completion, progress, payments, client counts, and course results follow the selected semester. Client CGPA remains cumulative across all graded degree courses. Each course is 3 credits; the five-grade scale matches your reference.
+
+The supplied **2026–2027 UMPI YourPace Academic Calendar** provides these dates:
+
+| Semester | Session 1 | Session 2 |
+| --- | --- | --- |
+| Fall 2026 | Aug 31 – Oct 23, 2026 | Oct 26 – Dec 18, 2026 |
+| Spring 2027 | Jan 11 – Mar 5, 2027 | Mar 8 – Apr 30, 2027 |
+| Summer 2027 | May 10 – Jul 2, 2027 | Jul 6 – Aug 27, 2027 |
+
+Start dates are **Courses Begin**; end dates are **Last Day to Submit Finals**. Use **Semester dates** to add future calendars or edit dates. During a gap between semesters, choose a semester manually. Dates after Summer 2027 must be added rather than extrapolated.
+
+## Data and backups
+
+Changes are saved in localStorage in the current browser on the current website. There is no server database, login, or device synchronization.
+
+Export a JSON backup before clearing browser data, and to move records from localhost to your Vercel URL or another device. Importing replaces the records, clients, and calendar in the current browser after confirmation. Older version 1 backups are supported.
+
+Unknown amounts stay blank. Payment totals sum entered amounts. Fully settled totals include Paid and Paid in advance. Partial payments retain their label but are excluded from the fully settled total because this version does not record a separate partial amount.
+
+The initial client and course list is included in the static site source and is visible to visitors who can access the deployed website.
+
+## Checks
+
+```sh
+npm run check
+npm test
+npm run build
+```
+
+The 14 domain checks cover seed records, dynamic clients, CGPA rounding, payment calculations, legacy backup fields, year filters, calendar boundaries, invalid dates, overlapping semesters, and switching between official semesters.
+
+## Source
+
+- `index.html` — layout, forms, and dialogs
+- `styles.css` — reference styling and responsive layouts
+- `app.js` — interface, local saving, clients, and semester selection
+- `model.js` — reference records, official calendar, calculations, and validation
+- `server.mjs` — local development server
+- `build.mjs` — static production build
+- `vercel.json` — deployment settings and response headers

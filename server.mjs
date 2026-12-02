@@ -8,7 +8,9 @@ const publicFiles = new Map([
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
   ['/model.js', ['model.js', 'text/javascript; charset=utf-8']],
-  ['/favicon.svg', ['favicon.svg', 'image/svg+xml']]
+  ['/favicon.svg', ['favicon.svg', 'image/svg+xml']],
+  ['/assets/fonts/dm-sans-latin.woff2', ['assets/fonts/dm-sans-latin.woff2', 'font/woff2']],
+  ['/assets/fonts/OFL.txt', ['assets/fonts/OFL.txt', 'text/plain; charset=utf-8']]
 ]);
 const port = Number(process.env.PORT || 5173);
 const server = createServer(async (request, response) => {

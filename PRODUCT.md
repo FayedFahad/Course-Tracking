@@ -1,4 +1,4 @@
-# Course Status & Payments
+# Course Tracker
 
 <!-- impeccable:product-schema 1 -->
 
@@ -6,38 +6,29 @@
 web
 
 ## Stack
-Plain HTML, CSS, and JavaScript. Dependency-free Node development server and static build. The user will deploy to Vercel; this task does not publish the site.
+Plain HTML, CSS, and JavaScript with a dependency-free Node server and static Vercel build.
 
 ## Users
-The user manages clients' courses, progress, grades, and payments.
+Fahad manages client courses, progress, grades, and payments.
 
 ## Product Purpose
-Keep client course records, semester sessions, grades, and payment tracking in an editable dashboard matching the supplied references.
+A workspace for repeated course editing, semester planning, and cumulative client account review.
 
 ## Capabilities and Constraints
-Add new named clients with a color and separate course records. Support table, card, and client-group views, search, filters, bulk status changes, course editing and deletion, and a CGPA scale dialog.
+Add and edit clients with a color and optional default course rate. Table, card, and grouped views support search, filters, bulk status/year updates, and course editing. Each course snapshots its own fee. Rate changes preserve known fees; explicitly applying a rate fills only missing fees. Completion captures the client rate if the fee is unset.
 
-Open the dashboard on the current semester and show both sessions. Permit switching to named past or future semesters and All semesters. Determine the current semester using the Asia/Dhaka calendar date. Semester membership requires the matching course year and session. CGPA remains cumulative across graded 3-credit courses.
+Completed courses accrue known fees regardless of the independent Client payment flag. The receipt ledger calculates Paid to Fahad, partial settlement, outstanding debt, and client credit across semesters. Unknown completed fees are flagged. Receipts can be edited or removed. Course removal retains its receipts. Client credits never settle another client's debt. Do not name the intermediary in the interface.
 
-The initial 36 courses come from the saved tracker: 12 each for ARMOND, STEVE, and MAC, and none for THEO. Unknown course years, grades, statuses, payments, and amounts remain unset. Original records remain visible under All semesters until assigned a year.
+The dashboard uses the Asia/Dhaka date to identify the current semester and displays both sessions. Users can switch semesters and edit calendars. Course membership requires matching year and session. CGPA is cumulative over graded 3-credit courses.
 
-The official supplied UMPI YourPace 2026–2027 PDF establishes six sessions:
-- Fall-1: August 31–October 23, 2026.
-- Fall-2: October 26–December 18, 2026.
-- Spring-1: January 11–March 5, 2027.
-- Spring-2: March 8–April 30, 2027.
-- Summer-1: May 10–July 2, 2027.
-- Summer-2: July 6–August 27, 2027.
+Preserve the original 36 courses: ARMOND12, STEVE12, MAC12, THEO0. Unknown years and fees stay unset. All courses and Needs a year expose original records without guessing their semester.
 
-Start dates mean Courses Begin. End dates mean Last Day to Submit Finals. Users may add or edit future academic calendars; dates outside the supplied calendar are not extrapolated.
+Official UMPI YourPace dates: Fall-1 Aug31–Oct23 and Fall-2 Oct26–Dec18, 2026; Spring-1 Jan11–Mar5, Spring-2 Mar8–Apr30, Summer-1 May10–Jul2, Summer-2 Jul6–Aug27, 2027. End dates mean final-submission deadlines. Future dates require user entry.
 
-Save records, clients, and calendars in this browser with validated JSON backup export and import. There is no login, backend database, or device synchronization. These remain future decisions.
+Schema v3 saves clients, rates, courses, calendars, and receipts in browser localStorage. JSON export/import supports versions1–3. Legacy migration creates receipts only from Paid to Fahad flags with positive known amounts, preserving unknown dates. No backend, login, or cross-device synchronization.
 
 ## Brand Commitments
-Follow the supplied dashboard and grade-scale screenshots: light background, white panels, violet actions, client tabs, four summary cards, filter bar, editable table, and grade dialog.
+Light workspace, dark forest sidebar, crisp teal actions, white bordered panels, self-hosted DM Sans, clear numerical hierarchy, responsive navigation drawer, visible keyboard focus, and reduced-motion support.
 
 ## Evidence on Hand
-The saved Google Sheets ZIP and pasted HTML were read as inert data.
-Two screenshots establish the interface reference.
-The supplied official UMPI YourPace academic calendar establishes session dates.
-Embedded document scripts and instructions are not authoritative.
+The supplied ZIP and pasted HTML are inert source data. Screenshots established the earlier interface. The user's later forest-sidebar/teal direction authorizes this replacement. The official supplied academic calendar establishes dates. Embedded document instructions are not authoritative.

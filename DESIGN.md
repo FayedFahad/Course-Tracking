@@ -1,149 +1,122 @@
 ---
-name: Course Status & Payments
-description: Reference-based client, course, and payment dashboard.
+name: Course Tracker
+description: Client courses and cumulative payments in a light workspace with forest navigation.
 colors:
-  background: "#f7f9fc"
+  background: "#f5f7f7"
   surface: "#fff"
-  surface-soft: "#f8fafc"
-  ink: "#111c36"
-  muted: "#62738e"
-  border: "#dce5f1"
-  line: "#edf1f7"
-  primary: "#5038ed"
-  primary-dark: "#4026d0"
-  primary-soft: "#f0edff"
-  focus: "#7561df"
-  navigation-active: "#11182d"
-  client-teal: "#0fae9c"
-  client-indigo: "#6860f4"
-  client-purple: "#a646ef"
-  client-amber: "#e3970f"
-  success: "#007a58"
-  success-soft: "#edfff7"
-  danger: "#b42336"
-  danger-soft: "#fff3f4"
+  surface-soft: "#f7f9f9"
+  ink: "#18332f"
+  muted: "#637571"
+  border: "#e0e8e5"
+  line: "#edf1ef"
+  primary: "#087f6b"
+  primary-dark: "#066653"
+  primary-soft: "#e7f5f0"
+  rail: "#133b34"
+  rail-ink: "#e3f0eb"
+  rail-muted: "#a0bdb4"
+  rail-selected: "#285348"
+  focus: "#0d8b77"
+  balance: "#0e7962"
+  danger: "#b13d49"
 typography:
   headline:
-    fontFamily: '"Segoe UI", Arial, sans-serif'
-    fontSize: "18px"
+    fontFamily: '"DM Sans", "Segoe UI", Arial, sans-serif'
+    fontSize: "32px"
     fontWeight: 650
-    lineHeight: 1.25
-    letterSpacing: "-.025em"
+    lineHeight: 1.2
+    letterSpacing: "-.035em"
   metric:
-    fontFamily: '"Segoe UI", Arial, sans-serif'
-    fontSize: "25px"
-    fontWeight: 650
-    lineHeight: 1.35
+    fontFamily: '"DM Sans", "Segoe UI", Arial, sans-serif'
+    fontSize: "33px"
+    fontWeight: 600
+    lineHeight: 1.25
   body:
-    fontFamily: '"Segoe UI", Arial, sans-serif'
-    fontSize: "14px"
+    fontFamily: '"DM Sans", "Segoe UI", Arial, sans-serif'
+    fontSize: "16px"
+    fontWeight: 400
+    lineHeight: 1.5
+  table:
+    fontFamily: '"DM Sans", "Segoe UI", Arial, sans-serif'
+    fontSize: "13px"
     fontWeight: 400
     lineHeight: 1.5
   label:
-    fontFamily: '"Segoe UI", Arial, sans-serif'
-    fontSize: "11px"
+    fontFamily: '"DM Sans", "Segoe UI", Arial, sans-serif'
+    fontSize: "12px"
     fontWeight: 400
     lineHeight: 1.5
-  button:
-    fontFamily: '"Segoe UI", Arial, sans-serif'
-    fontSize: "12px"
-    fontWeight: 500
-    lineHeight: 1.4
 rounded:
-  control: "7px"
-  panel: "12px"
-  dialog: "16px"
-  badge: "20px"
+  badge: "5px"
+  control: "8px"
+  course-card: "12px"
+  panel: "14px"
+  dialog: "18px"
 spacing:
-  compact: "12px"
-  panel: "16px"
-  section: "24px"
+  small: "8px"
+  regular: "16px"
+  panel: "24px"
+  workspace: "34px"
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.surface}"
-    typography: "{typography.button}"
     rounded: "{rounded.control}"
-    padding: "7px 12px"
-  button-primary-hover:
-    backgroundColor: "{colors.primary-dark}"
-  button-outline:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.ink}"
-    typography: "{typography.button}"
+    padding: "10px 16px"
+  navigation-active:
+    backgroundColor: "{colors.rail-selected}"
+    textColor: "{colors.surface}"
     rounded: "{rounded.control}"
-    padding: "7px 12px"
   summary-card:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.panel}"
-    padding: "{spacing.panel}"
-  navigation-active:
-    backgroundColor: "{colors.navigation-active}"
+    padding: "21px 20px 18px"
+  balance-card:
+    backgroundColor: "{colors.balance}"
     textColor: "{colors.surface}"
-    rounded: "{rounded.control}"
+    rounded: "{rounded.panel}"
   dialog:
     backgroundColor: "{colors.surface}"
-    textColor: "{colors.ink}"
     rounded: "{rounded.dialog}"
-    padding: "24px"
+    padding: "28px"
 ---
 
-# Course Status & Payments design system
+# Course Tracker design system
 
 ## Overview
-
-Preserve the supplied dashboard and CGPA-dialog references: a cool light page, white panels, violet actions, client tabs, four summaries, compact filters, and editable course records. The interface serves repeated reading and editing.
+A forest navigation rail anchors the light workspace. Teal marks actions and the cumulative balance. White panels and clear headings support repeated reading and editing.
 
 ## Colors
-
-Use violet for primary actions, focus, and selected session emphasis. Client identity uses labeled teal, indigo, purple, or amber dots and badges. Completed and paid values use green; destructive actions and errors use red. Keep text labels alongside color.
-
-White surfaces sit on the page background with 1px borders. Muted ink identifies supporting information. The selected client tab uses a dark navy background and white text.
+Primary teal serves actions, focus, and selection. Forest owns persistent navigation. White panels sit over a pale green-gray background with fine borders. Client identities use labeled teal, indigo, purple, and amber treatments. Completed and settled states use green; progress uses amber; errors use red. Always retain text labels.
 
 ## Typography
-
-Use Segoe UI with Arial and sans-serif fallbacks. Metric values use 25px, page titles 18px, general text 14px, controls 12px, and compact metadata at least 11px. Payment figures, row numbers, counts, and metrics use tabular numerals. Grade values and the CGPA formula use monospace.
-
-On mobile the page title is 15px and metric values are 23px. Keep all functional labels at least 11px. Table headings use uppercase; client and course names retain stored casing.
+Self-hosted variable DM Sans400–700 uses font-display:swap and system fallbacks. Headlines32px, metrics33px, section headings20px, table13px, metadata12px. Wide metrics37px, compact31px, mobile29–31px. Mobile body14px and form fields16px. Monetary figures use tabular numerals.
 
 ## Layout
+Fixed248px sidebar,220px below1240px;260px drawer below980px. Main content has34px horizontal gutters,24px compact,18px mobile, and1700px maximum width. The topbar carries context and save status.
 
-The page has a 1440px maximum width and 48px side gutters. Gutters become 24px at 1150px and 16px at 600px.
+Overview stacks semester dates, four summaries, and records. Mobile summaries use two columns. Payments uses three summaries, one column on mobile. Course cards use three/two/one columns. Advanced filters collapse when idle. Table minimum widths1010px for courses and790px for finances scroll inside their panels.
 
-The header contains brand/actions and a separate scrolling client-navigation row. Main content places the semester selector and its two session tiles above summaries, filters, and records.
-
-Summary cards use four equal columns with 16px gaps, then two columns below 850px. Mobile retains two columns with 10px gaps and 12px padding. Desktop cards have a 232px minimum height and 16px padding.
-
-Filters wrap, then stack below 850px. At 1100px the session tiles move to a separate row; mobile semester controls also occupy a full row. The course table keeps a 1100px minimum width and scrolls inside its panel. Course cards use three columns, two below 1150px, and one below 600px.
-
-Dialogs fit the viewport and scroll internally. Default width is 500px; course/calendar dialogs allow 560px and confirmation/client dialogs 420px.
+Dialogs fit the viewport and scroll internally. Default540px, course/calendar620px, client520px, confirmation430px. Forms become one column below380px.
 
 ## Elevation & Depth
-
-Resting panels use borders. Small offset shadows identify the brand and selected view control. Dialogs use `0 20px 70px #0f172a30` with a dark translucent backdrop. Toasts use `0 5px 22px #0f172a20`.
+Resting surfaces use borders. Selected view shadow:0 1px 3px #143c3612. Dialog shadow:0 24px 80px #142c292b; backdrop:#102c316e. Toast shadow:0 7px 28px #122f2829.
 
 ## Shapes
-
-Use 7px control corners, 12px panels, 16px dialogs, and pill-shaped client badges. Unset selects have dashed borders. Progress tracks are 5px high. Authored outline SVG icons normally measure 16px with a 1.65 stroke.
+Controls8px, course cards12px, panels14px, dialogs18px, client badges5px. Avatars are softly rounded squares. Unset inline fields use dashed borders. Outline SVG icons normally use20px dimensions and1.7px strokes.
 
 ## Components
+Navigation groups destinations and clients. Active rows use lighter forest. A drawer provides narrow-screen navigation and keyboard focus containment.
 
-Primary buttons are white on violet, with a darker hover. Outline buttons use a pale border and soft hover. Destructive buttons use pale red. Standard buttons are at least 34px high; small buttons are 28px.
+Buttons are at least42px high; mobile primary actions44px. White fields use thin borders and visible teal focus rings. Financial state is derived from receipts and displayed with labels. The balance card explicitly states all-time scope.
 
-Inputs use pale backgrounds and 1px borders. General fields are at least 30px high; dialog fields are 38px. All controls keep visible violet keyboard outlines. CGPA icon-only mobile controls retain an accessible name.
+Course/client identity shares one column. Client payment and Paid to Fahad remain separate. Unpriced completed work shows a warning. Unknown values stay unset.
 
-Client tabs combine a name and count and scroll to keep the selected tab visible. The selected view control is white on its pale segmented container. Badges retain client names.
-
-Session tiles show the session name, date range, and Ended, In session, or Upcoming status. The semester selector includes Current, each configured semester, and All semesters.
-
-Course rows use fine separators, subtle hover, and violet selection. Edit controls restore keyboard focus after rendering. The grade dialog combines colored grade labels, a compact table, and an explanatory formula.
-
-Dialogs translate upward 7px over .18s with `cubic-bezier(.16, 1, .3, 1)`. Progress widths transition over .3s. Reduced-motion preferences disable animation, transitions, and smooth scrolling.
+Dialogs arrive from10px below over.2s; drawer moves over.23s using cubic-bezier(.16,1,.3,1). Reduced-motion preferences disable animation, transitions, and smooth scrolling.
 
 ## Do's and Don'ts
-
-- Preserve the screenshot-based layout and restrained panel styling.
-- Keep labels with client and course states.
-- Keep table scrolling contained rather than compressing columns.
-- Preserve keyboard focus and reduced-motion behavior.
-- Leave unknown years, grades, and payments visibly unset.
+- Preserve the forest rail, white panels, and teal actions.
+- Keep account balances cumulative and visibly labeled.
+- Contain table scrolling and preserve keyboard focus.
+- Keep labels alongside color and unknown fields visibly unset.
+- Never manufacture receipts from client-payment flags.

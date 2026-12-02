@@ -3,15 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#5038ed">
-  <meta name="description" content="Keep your courses, grades, progress, and payments together in one personal dashboard.">
-  <title>Course Status & Payments</title>
+  <meta name="theme-color" content="#143c36">
+  <meta name="description" content="A clear workspace for client courses, semesters, grades, and payments.">
+  <title>Course Tracker · Your workspace</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preload" href="/assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#course-results">Skip to courses</a>
+  <a class="skip-link" href="#main-content">Skip to workspace</a>
   <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
@@ -33,158 +34,124 @@
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 17v4h16v-4"/></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4M4 17v4h16v-4"/></symbol>
     <symbol id="i-grip" viewBox="0 0 24 24"><path d="M9 5h.1M15 5h.1M9 10h.1M15 10h.1M9 15h.1M15 15h.1M9 20h.1M15 20h.1"/></symbol>
+    <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="10" rx="1.5"/><rect x="14" y="3" width="7" height="6" rx="1.5"/><rect x="3" y="17" width="7" height="4" rx="1.5"/><rect x="14" y="13" width="7" height="8" rx="1.5"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 6h18M6 12h12M9 18h6"/><circle cx="8" cy="6" r="2" fill="currentColor" stroke="none"/><circle cx="16" cy="12" r="2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.1"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M20 7V4H5a3 3 0 0 0 0 6h16v10H5a3 3 0 0 1-3-3V7"/><path d="M21 11h-6v5h6"/><path d="M17 13.5h.1"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7V4h6l3 3h9v13H3V7Z"/></symbol>
   </svg>
-
-  <header class="site-header">
-    <div class="header-main page-width">
-      <a class="brand" href="./" aria-label="Course Status and Payments home">
-        <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg></span>
-        <h1>Course Status &amp; Payments</h1>
-      </a>
-      <div class="header-actions">
-        <button class="button button-outline" data-action="grade-scale" aria-label="CGPA Scale"><svg class="icon" aria-hidden="true"><use href="#i-award"/></svg><span>CGPA Scale</span></button>
-        <button class="button button-outline" data-action="add-client"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg><span>Add Client</span></button>
-        <button class="button button-primary" data-action="add-course"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Add Course</span></button>
-      </div>
+  <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+  <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+    <div class="sidebar-brand">
+      <a href="./" class="brand"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg></span><span>Course<span class="brand-light">Tracker</span></span></a>
+      <button class="icon-button sidebar-close" id="sidebar-close" aria-label="Close navigation"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
-    <div class="navigation-row page-width">
-      <nav id="student-tabs" class="student-tabs" aria-label="Filter by client"></nav>
-      <div class="view-switch" role="group" aria-label="Course layout">
-        <button class="icon-button is-active" data-view="table" aria-label="Table view" title="Table view" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-table"/></svg></button>
-        <button class="icon-button" data-view="cards" aria-label="Card view" title="Card view" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg></button>
-        <button class="icon-button" data-view="groups" aria-label="Group by client" title="Group by client" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg></button>
+    <div class="workspace-label"><span class="workspace-avatar">CT</span><div><strong>My workspace</strong><span>Courses &amp; client accounts</span></div></div>
+    <nav class="workspace-nav" aria-label="Main navigation">
+      <button class="nav-item" data-nav="overview"><svg class="icon" aria-hidden="true"><use href="#i-dashboard"/></svg><span>Overview</span></button>
+      <button class="nav-item" data-nav="all"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg><span>All courses</span><span class="nav-count" id="all-course-count">36</span></button>
+      <button class="nav-item" data-nav="payments"><svg class="icon" aria-hidden="true"><use href="#i-wallet"/></svg><span>Payments</span></button>
+      <button class="nav-item" data-nav="unassigned"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><span>Needs a year</span><span class="nav-count" id="unassigned-count">36</span></button>
+    </nav>
+    <div class="client-nav-heading"><h2>Clients <span id="client-total">4</span></h2><button class="icon-button" data-action="add-client" aria-label="Add client" title="Add client"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
+    <div class="client-nav-search" id="client-search-wrap" hidden><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="client-search" placeholder="Find a client" aria-label="Find a client"></div>
+    <nav id="student-tabs" class="client-list" aria-label="Clients"></nav>
+    <button class="sidebar-add-client" data-action="add-client"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add a client</button>
+    <div class="sidebar-bottom"><span class="sidebar-bottom-icon"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><div><strong>Your own workspace</strong><span>Stored on this device</span></div><button class="icon-button" data-action="backup-help" aria-label="About saving and backups"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg></button></div>
+  </aside>
+
+  <div class="workspace" id="workspace">
+    <header class="workspace-topbar">
+      <div class="breadcrumb"><button id="sidebar-open" class="icon-button mobile-menu" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button><span>Workspace</span><span class="breadcrumb-separator">/</span><strong id="context-crumb">Overview</strong></div>
+      <div class="topbar-meta"><span id="save-status" class="save-status"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span class="save-long">Saved on this device</span><span class="save-short">Saved</span></span><span class="topbar-divider"></span><time id="today-label"></time></div>
+    </header>
+
+    <main id="main-content" class="main-content">
+      <div class="page-heading">
+        <div><h1 id="page-title" tabindex="-1">Overview</h1><p id="page-description">A little clarity for everything you're working on.</p></div>
+        <div class="page-actions"><button id="global-record-payment" class="button button-outline" data-action="record-payment"><svg class="icon" aria-hidden="true"><use href="#i-wallet"/></svg>Record payment</button><button id="global-add-course" class="button button-primary" data-action="add-course"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add course</button></div>
       </div>
-    </div>
-  </header>
 
-  <main class="page-width main-content">
-    <section class="semester-bar" aria-label="Semester calendar">
-      <div class="semester-intro"><h2 id="semester-title">Semester calendar</h2><p id="semester-caption">Add your dates to show the current semester.</p></div>
-      <div id="semester-sessions" class="semester-sessions"></div>
-      <div class="semester-controls"><select id="semester-selector" aria-label="Dashboard semester"></select><button class="button button-outline" data-action="calendar"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>Semester dates</button></div>
-    </section>
-    <section id="summary" class="summary-grid" aria-label="Course overview"></section>
+      <div id="overview-panel">
+        <section class="semester-bar" aria-label="Semester overview">
+          <div class="semester-intro"><div class="semester-title-line"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><h2 id="semester-title">Current semester</h2></div><p id="semester-caption"></p><div class="semester-controls"><select id="semester-selector" aria-label="Dashboard semester"></select><button class="icon-button calendar-settings" data-action="calendar" aria-label="Manage semester dates" title="Manage semester dates"><svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg></button></div></div>
+          <div id="semester-sessions" class="semester-sessions"></div>
+        </section>
+        <section id="summary" class="summary-grid" aria-label="Workspace summary"></section>
 
-    <section class="filter-panel" aria-label="Filter courses">
-      <div class="filter-controls">
-        <div class="filter-line">
-          <div class="search-control">
-            <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
-            <input id="search" type="search" placeholder="Search course or client..." aria-label="Search course or client" autocomplete="off">
+        <section class="records-section" id="course-section" aria-label="Course workspace">
+          <div class="records-heading"><div><div class="section-title-line"><h2>Courses</h2><span id="records-total" class="count-badge">0</span></div><p id="scope-caption"></p></div><div class="records-heading-actions"><button class="text-button grade-scale-button" data-action="grade-scale" aria-label="CGPA scale"><svg class="icon" aria-hidden="true"><use href="#i-award"/></svg>CGPA scale</button><div class="view-switch" role="group" aria-label="Course layout"><button class="icon-button is-active" data-view="table" aria-label="Table view" title="Table view" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-table"/></svg></button><button class="icon-button" data-view="cards" aria-label="Card view" title="Card view" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg></button><button class="icon-button" data-view="groups" aria-label="Group by client" title="Group by client" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg></button></div></div></div>
+          <div class="filter-panel" aria-label="Course filters">
+            <div class="filter-topline"><div class="search-control"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="search" type="search" placeholder="Search courses or clients..." aria-label="Search courses or clients" autocomplete="off"><kbd>/</kbd></div><button id="filters-toggle" class="button button-outline" aria-expanded="false" aria-controls="advanced-filters"><svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg>Filters<span id="filter-badge" class="count-badge" hidden></span></button></div>
+            <div class="sessions-filter"><span>Session</span><div id="term-tabs" class="segmented-control" role="group" aria-label="Filter by session"></div></div>
+            <div id="advanced-filters" class="advanced-filters" hidden>
+              <label class="filter-group more-terms" hidden>Session<select id="filter-term" data-filter="term" aria-label="Filter by session"></select></label>
+              <label class="filter-group">Status<select id="filter-status" data-filter="status" aria-label="Filter by status"></select></label>
+              <label class="filter-group">Grade<select id="filter-grade" data-filter="grade" aria-label="Filter by grade"></select></label>
+              <label class="filter-group">Client payment<select id="filter-payment" data-filter="paymentStatus" aria-label="Filter by client payment"></select></label>
+              <label class="filter-group">Paid to Fahad<select id="filter-fahad" data-filter="paidToFahad" aria-label="Filter by paid to Fahad"></select></label>
+              <label class="filter-group">Year<select id="filter-year" data-filter="year" aria-label="Filter by year"></select></label>
+            </div>
+            <div class="active-filter-row" id="active-filter-row" hidden><div id="active-filters"></div><button id="clear-filters" class="text-button" hidden>Clear all filters</button></div>
           </div>
-          <div class="filter-group term-filter"><span id="term-label">Term:</span><div id="term-tabs" class="segmented-control" role="group" aria-labelledby="term-label"></div></div>
-          <label class="filter-group more-terms"><span class="sr-only">Other session</span><select id="filter-term" data-filter="term" aria-label="Filter by session"></select></label>
-          <label class="filter-group">Year:<select id="filter-year" data-filter="year" aria-label="Filter by year"></select></label>
-          <label class="filter-group">Status:<select id="filter-status" data-filter="status" aria-label="Filter by status"></select></label>
-          <label class="filter-group">Grade:<select id="filter-grade" data-filter="grade" aria-label="Filter by grade"></select></label>
-        </div>
-        <div class="filter-line">
-          <label class="filter-group">Payment:<select id="filter-payment" data-filter="paymentStatus" aria-label="Filter by payment"></select></label>
-          <label class="filter-group">To Fahad:<select id="filter-fahad" data-filter="paidToFahad" aria-label="Filter by paid to Fahad"></select></label>
-          <button id="clear-filters" class="text-button" hidden>Clear filters</button>
-        </div>
+          <div id="bulk-toolbar" class="bulk-toolbar" hidden><strong id="selection-count"></strong><label>Status<select id="bulk-status" aria-label="Status for selected courses"></select></label><label>Year<input id="bulk-year" type="number" min="2000" max="2100" step="1" placeholder="No change" aria-label="Year for selected courses"></label><button id="apply-bulk" class="button button-small button-primary">Apply</button><button id="delete-bulk" class="button button-small button-danger">Delete selected</button><button id="clear-selection" class="text-button">Cancel</button></div>
+          <section id="course-results" class="course-results" aria-label="Courses" tabindex="-1"></section>
+          <div class="records-footer"><span id="result-count" role="status" aria-live="polite"></span><span>Each degree course is worth 3 credits.</span></div>
+        </section>
       </div>
-      <span id="result-count" class="result-count" role="status" aria-live="polite"></span>
-    </section>
 
-    <div id="bulk-toolbar" class="bulk-toolbar" hidden>
-      <strong id="selection-count"></strong>
-      <label>Set status <select id="bulk-status" aria-label="Status for selected courses"></select></label>
-      <button id="apply-bulk" class="button button-small button-outline">Apply</button>
-      <button id="delete-bulk" class="button button-small button-danger">Delete selected</button>
-      <button id="clear-selection" class="text-button">Cancel</button>
-    </div>
+      <section id="payments-panel" hidden aria-label="Payment workspace">
+        <div id="payments-summary" class="payments-summary"></div>
+        <div id="unpriced-warning" class="notice" hidden></div>
+        <section class="finance-panel"><div class="finance-heading"><div><h2>Client balances</h2><p>Completed course fees, payments received, and the balance carried forward.</p></div><span class="scope-tag">All-time</span></div><div id="client-balances"></div></section>
+        <section class="finance-panel"><div class="finance-heading"><div><h2>Payment history</h2><p>Money received by Fahad. Partial payments are welcome.</p></div><span id="receipt-count" class="count-badge">0</span></div><div id="payment-history"></div></section>
+      </section>
 
-    <section id="course-results" class="course-results" aria-label="Courses" tabindex="-1"></section>
-
-    <footer class="page-footer">
-      <span id="save-status"><span class="save-dot"></span>Changes saved in this browser</span>
-      <div class="backup-actions">
-        <button class="text-button" id="import-button"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Import backup</button>
-        <button class="text-button" id="export-button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Export backup</button>
-        <input type="file" id="import-file" accept="application/json,.json" hidden>
-      </div>
-    </footer>
-  </main>
+      <footer class="page-footer"><p>Your records stay in this browser. Keep a backup when moving devices.</p><div class="backup-actions"><button class="text-button" id="import-button"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Import backup</button><button class="text-button" id="export-button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Export backup</button><input type="file" id="import-file" accept="application/json,.json" hidden></div></footer>
+    </main>
+  </div>
 
   <dialog id="grade-dialog" class="dialog grade-dialog" aria-labelledby="grade-title">
-    <div class="dialog-heading">
-      <span class="dialog-icon"><svg class="icon" aria-hidden="true"><use href="#i-award"/></svg></span>
-      <div><h2 id="grade-title">Letter Grade &amp; CGPA Scale</h2><p>Quality points and GPA values per 3-credit course</p></div>
-      <button class="icon-button dialog-close" data-close="grade-dialog" aria-label="Close grade scale"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
-    </div>
-    <div class="grade-table-wrap">
-      <table class="grade-table">
-        <thead><tr><th>Letter<br>grade</th><th>Grade value (per<br>credit)</th><th>Total quality points (3<br>credits)</th></tr></thead>
-        <tbody id="grade-rows"></tbody>
-      </table>
-    </div>
-    <section class="cgpa-explanation">
-      <h3><svg class="icon" aria-hidden="true"><use href="#i-calc"/></svg>How CGPA is Calculated:</h3>
-      <p>Each degree course accounts for <strong>3 credits</strong>. Only courses with a grade are included in your average.</p>
-      <div class="formula">CGPA = Total Quality Points ÷ (Graded Degree Courses × 3)</div>
-    </section>
-    <div class="dialog-footer"><span>Current Average: <strong id="current-cgpa"></strong></span><button class="button button-primary button-small" data-close="grade-dialog">Close</button></div>
+    <div class="dialog-heading"><span class="dialog-icon"><svg class="icon" aria-hidden="true"><use href="#i-award"/></svg></span><div><h2 id="grade-title">Grades &amp; cumulative GPA</h2><p>Your grade scale, at a glance.</p></div><button class="icon-button dialog-close" data-close="grade-dialog" aria-label="Close grade scale"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <div class="grade-table-wrap"><table class="grade-table"><thead><tr><th>Letter grade</th><th>GPA value</th><th>Quality points</th></tr></thead><tbody id="grade-rows"></tbody></table></div>
+    <div class="cgpa-explanation"><h3>How the average works</h3><p>Each degree course is <strong>3 credits</strong>. Cumulative GPA includes all graded courses across semesters.</p><div class="formula">Total quality points ÷ total graded credits</div></div>
+    <div id="client-grade-summary" class="client-grade-summary"></div>
+    <div class="dialog-footer"><span>Overall CGPA <strong id="current-cgpa">—</strong></span><button class="button button-primary" data-close="grade-dialog">Done</button></div>
   </dialog>
 
   <dialog id="course-dialog" class="dialog course-dialog" aria-labelledby="course-dialog-title">
     <form id="course-form">
-      <div class="dialog-heading">
-        <span class="dialog-icon"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg></span>
-        <div><h2 id="course-dialog-title">Add Course</h2><p>Keep your course details and payments together.</p></div>
-        <button type="button" class="icon-button dialog-close" data-close="course-dialog" aria-label="Close course form"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
-      </div>
-      <div class="form-grid">
-        <label>Course ID <span class="required">*</span><input name="course" id="course-code" placeholder="e.g. OLS 500" required maxlength="60" autocomplete="off"></label>
-        <label>Client <span class="required">*</span><select name="student" id="course-student" required></select></label>
-        <label>Term<select name="term" id="course-term"></select></label>
-        <label>Year<input name="year" id="course-year" type="number" min="2000" max="2100" step="1" placeholder="Not set"></label>
-        <label>Status<select name="status" id="course-status"></select></label>
-        <label>Grade<select name="grade" id="course-grade"></select></label>
-        <label>Payment status<select name="paymentStatus" id="course-payment"></select></label>
-        <label>Payment amount ($)<input name="paymentAmount" type="number" min="0" max="100000000" step="0.01" placeholder="Not set" inputmode="decimal"></label>
-        <label>Paid to Fahad<select name="paidToFahad" id="course-fahad"></select></label>
-      </div>
-      <p class="form-note">Each degree course is worth 3 credits. You can fill in the rest later.</p>
-      <p id="form-error" class="form-error" role="alert" hidden></p>
-      <div class="dialog-footer"><button type="button" class="button button-outline" data-close="course-dialog">Cancel</button><button type="submit" class="button button-primary" id="course-submit">Add Course</button></div>
+      <div class="dialog-heading"><span class="dialog-icon"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg></span><div><h2 id="course-dialog-title">Add a course</h2><p>A place for the details, progress, and payment status.</p></div><button type="button" class="icon-button dialog-close" data-close="course-dialog" aria-label="Close course form"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <div class="form-section"><h3>Course details</h3><div class="form-grid"><label><span class="field-label">Course ID <span class="required">*</span></span><input name="course" id="course-code" placeholder="e.g. OLS 500" required maxlength="60" autocomplete="off"></label><label><span class="field-label">Client <span class="required">*</span></span><select name="student" id="course-student" required></select></label><label>Session<select name="term" id="course-term"></select></label><label>Year<input name="year" id="course-year" type="number" min="2000" max="2100" step="1" placeholder="Not assigned"></label><label>Status<select name="status" id="course-status"></select></label><label>Grade<select name="grade" id="course-grade"></select></label></div></div>
+      <div class="form-section"><h3>Payments</h3><div class="form-grid"><label>Course fee ($)<input name="paymentAmount" id="course-fee" type="number" min="0" max="100000000" step="0.01" placeholder="Use client rate" inputmode="decimal"><span class="field-help" id="course-rate-hint"></span></label><label>Client payment<select name="paymentStatus" id="course-payment"></select></label></div><div class="course-payout-note"><span>Paid to Fahad</span><strong id="course-payout-status">Not due</strong></div><input type="hidden" name="paidToFahad" id="course-fahad" value=""><p class="field-help">Completed courses count toward the amount owed. Record receipts in Payments to track partial payments and carryover.</p></div>
+      <p id="form-error" class="form-error" role="alert" hidden></p><div class="dialog-footer"><span class="form-note">3-credit degree course</span><div><button type="button" class="button button-outline" data-close="course-dialog">Cancel</button><button type="submit" class="button button-primary" id="course-submit">Add course</button></div></div>
     </form>
   </dialog>
 
-  <dialog id="client-dialog" class="dialog confirm-dialog" aria-labelledby="client-title">
-    <form id="client-form">
-      <div class="dialog-heading"><span class="dialog-icon"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></span><div><h2 id="client-title">Add Client</h2><p>Create a space for a client's courses and payments.</p></div><button type="button" class="icon-button dialog-close" data-close="client-dialog" aria-label="Close client form"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
-      <label class="standalone-label">Client name <span class="required">*</span><input id="client-name" name="name" required maxlength="60" placeholder="Enter client name" autocomplete="off"></label>
-      <fieldset class="color-picker"><legend>Client color</legend><div id="client-colors"></div></fieldset>
-      <p id="client-error" class="form-error" role="alert" hidden></p>
-      <div class="dialog-footer"><button type="button" class="button button-outline" data-close="client-dialog">Cancel</button><button type="submit" class="button button-primary">Add Client</button></div>
+  <dialog id="client-dialog" class="dialog client-dialog" aria-labelledby="client-title">
+    <form id="client-form"><div class="dialog-heading"><span class="dialog-icon"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></span><div><h2 id="client-title">Add a client</h2><p>Their courses, their rate, their own balance.</p></div><button type="button" class="icon-button dialog-close" data-close="client-dialog" aria-label="Close client form"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <div class="form-grid"><label><span class="field-label">Client name <span class="required">*</span></span><input id="client-name" name="name" required maxlength="60" placeholder="Enter client name" autocomplete="off"></label><label>Rate per course ($)<input id="client-rate" name="rate" type="number" min="0" max="100000000" step="0.01" placeholder="e.g. 120" inputmode="decimal"></label></div>
+      <label class="checkbox-label" id="apply-rate-label" hidden><input type="checkbox" id="apply-client-rate" name="applyExisting" checked><span id="apply-rate-text">Apply this rate to courses without a fee</span></label>
+      <fieldset class="color-picker"><legend>Client color</legend><div id="client-colors"></div></fieldset><p class="field-help">New courses use this rate. Existing course fees stay the same unless you choose to fill an unset fee.</p>
+      <p id="client-error" class="form-error" role="alert" hidden></p><div class="dialog-footer"><button type="button" class="button button-outline" data-close="client-dialog">Cancel</button><button type="submit" id="client-submit" class="button button-primary">Add client</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="payment-dialog" class="dialog payment-dialog" aria-labelledby="payment-title">
+    <form id="payment-form"><div class="dialog-heading"><span class="dialog-icon"><svg class="icon" aria-hidden="true"><use href="#i-wallet"/></svg></span><div><h2 id="payment-title">Record a payment</h2><p>Money received by Fahad from a client's account.</p></div><button type="button" class="icon-button dialog-close" data-close="payment-dialog" aria-label="Close payment form"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <div id="payment-balance" class="payment-balance"></div>
+      <div class="form-grid"><label><span class="field-label">Client <span class="required">*</span></span><select id="payment-client" name="client" required></select></label><label><span class="field-label">Amount received ($) <span class="required">*</span></span><input id="payment-amount" name="amount" type="number" min="0.01" max="100000000" step="0.01" inputmode="decimal" placeholder="0.00" required></label><label class="full-width">Date received<input id="payment-date" name="date" type="date" required></label><label class="full-width"><span class="field-label">Note <span class="optional">(optional)</span></span><textarea id="payment-note" name="note" maxlength="300" rows="3" placeholder="e.g. Payment for three completed courses"></textarea></label></div><input id="payment-course" name="courseId" type="hidden">
+      <p class="field-help">You can record any amount. A remaining balance carries forward, and an overpayment becomes credit for this client.</p><p id="payment-error" class="form-error" role="alert" hidden></p><div class="dialog-footer"><button type="button" class="button button-outline" data-close="payment-dialog">Cancel</button><button type="submit" id="payment-submit" class="button button-primary">Record payment</button></div>
     </form>
   </dialog>
 
   <dialog id="calendar-dialog" class="dialog course-dialog" aria-labelledby="calendar-title">
-    <div class="dialog-heading"><span class="dialog-icon"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg></span><div><h2 id="calendar-title">Semester dates</h2><p>UMPI YourPace 2026–2027. End dates are final-submission deadlines.</p></div><button type="button" class="icon-button dialog-close" data-close="calendar-dialog" aria-label="Close semester dates"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
-    <div id="calendar-list" class="calendar-list"></div>
-    <form id="calendar-form">
-      <div class="form-grid">
-        <label>Semester<select id="calendar-name" name="name"><option>Spring</option><option>Summer</option><option>Fall</option></select></label>
-        <label>Year<input id="calendar-year" name="year" type="number" required min="2000" max="2100"></label>
-        <label><span id="session-1-start-label">Spring-1 starts</span><input type="date" name="start1" required></label>
-        <label><span id="session-1-end-label">Spring-1 ends</span><input type="date" name="end1" required></label>
-        <label><span id="session-2-start-label">Spring-2 starts</span><input type="date" name="start2" required></label>
-        <label><span id="session-2-end-label">Spring-2 ends</span><input type="date" name="end2" required></label>
-      </div>
-      <p id="calendar-error" class="form-error" role="alert" hidden></p>
-      <div class="dialog-footer"><button type="button" class="button button-outline" id="calendar-clear">New semester</button><button type="submit" class="button button-primary">Save Dates</button></div>
-    </form>
+    <div class="dialog-heading"><span class="dialog-icon"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg></span><div><h2 id="calendar-title">Semester calendar</h2><p>Session ends are the final-submission deadlines.</p></div><button type="button" class="icon-button dialog-close" data-close="calendar-dialog" aria-label="Close semester dates"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <div id="calendar-list" class="calendar-list"></div><form id="calendar-form"><div class="form-section"><h3 id="calendar-form-title">Add a semester</h3><div class="form-grid"><label>Semester<select id="calendar-name" name="name"><option>Spring</option><option>Summer</option><option>Fall</option></select></label><label>Year<input id="calendar-year" name="year" type="number" required min="2000" max="2100"></label><label><span id="session-1-start-label">Spring-1 starts</span><input type="date" name="start1" required></label><label><span id="session-1-end-label">Spring-1 ends</span><input type="date" name="end1" required></label><label><span id="session-2-start-label">Spring-2 starts</span><input type="date" name="start2" required></label><label><span id="session-2-end-label">Spring-2 ends</span><input type="date" name="end2" required></label></div></div><p id="calendar-error" class="form-error" role="alert" hidden></p><div class="dialog-footer"><button type="button" class="text-button" id="calendar-clear">New semester</button><button type="submit" class="button button-primary">Save dates</button></div></form>
   </dialog>
-
-  <dialog id="confirm-dialog" class="dialog confirm-dialog" aria-labelledby="confirm-title">
-    <h2 id="confirm-title"></h2>
-    <p id="confirm-message"></p>
-    <div class="dialog-footer"><button class="button button-outline" data-close="confirm-dialog">Cancel</button><button id="confirm-action" class="button button-primary"></button></div>
-  </dialog>
-
+  <dialog id="confirm-dialog" class="dialog confirm-dialog" aria-labelledby="confirm-title"><span class="confirm-icon"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg></span><h2 id="confirm-title"></h2><p id="confirm-message"></p><div class="dialog-footer"><button class="button button-outline" data-close="confirm-dialog">Cancel</button><button id="confirm-action" class="button button-primary"></button></div></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-  <noscript><div class="noscript">Please enable JavaScript to use your course tracker.</div></noscript>
+  <noscript><div class="noscript">Enable JavaScript to open your course workspace.</div></noscript>
 </body>
 </html>

@@ -116,7 +116,7 @@ Summary cards use four equal columns with 16px gaps, then two columns below 850p
 
 Filters wrap, then stack below 850px. At 1100px the session tiles move to a separate row; mobile semester controls also occupy a full row. The course table keeps a 1100px minimum width and scrolls inside its panel. Course cards use three columns, two below 1150px, and one below 600px.
 
-Dialogs fit the viewport and scroll internally. Default width is 500px; course/calendar dialogs allow 560px and confirmation/client dialogs 420px.
+Dialogs fit the viewport and scroll internally. Default width is 500px; course, calendar, and client dialogs allow 560px; confirmation dialogs allow 420px.
 
 ## Elevation & Depth
 

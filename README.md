@@ -24,6 +24,10 @@ Only the five public website files are copied to `dist`; documentation, tests, a
 
 Use **Add Client** to create a client, then add courses from that client's tab. Course details can be edited directly in the table or through the edit form. Table, card, and grouped views are available, along with search, filtering, bulk status updates, and deletion.
 
+Client setup includes Bachelor’s or Master’s degree level, any combination of terms (Fall-1, Fall-2, Spring-1, Spring-2, Summer-1, Summer-2), a default year, and rate per course. Select multiple terms with the checkboxes when adding or editing a client. Each course still has one term: new courses prefer the selected semester’s session when it is among the client’s terms, otherwise the first selected term in calendar-year order. Their rates can be overridden in the course form or directly in the course list. Editing a client’s settings applies to future courses and keeps existing courses intact. Older single-term client profiles migrate automatically.
+
+Select a client’s tab to see their settings and the **Edit Client** and **Delete Client** actions. Renaming a client updates their course ownership. Deleting a client also removes their courses after a confirmation showing the count; **Undo** is available in the notification for 12 seconds. Deleting the final client leaves an empty tracker ready for a new client.
+
 The initial 36 course records come from your supplied tracker: 12 each for ARMOND, STEVE, and MAC, and none for THEO. Original blank grades, payment fields, and amounts remain blank.
 
 The original records did not include a year. They appear under **All semesters** until you edit them to assign the appropriate year and session. Years are not guessed from the new academic calendar.
@@ -62,7 +66,7 @@ npm test
 npm run build
 ```
 
-The 14 domain checks cover seed records, dynamic clients, CGPA rounding, payment calculations, legacy backup fields, year filters, calendar boundaries, invalid dates, overlapping semesters, and switching between official semesters.
+Domain checks cover seed records, client settings and deletion, course rate overrides, backup round trips, CGPA rounding, payment calculations, year filters, calendar boundaries, invalid dates, overlapping semesters, and switching between official semesters.
 
 ## Source
 

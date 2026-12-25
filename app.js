@@ -1,8 +1,8 @@
-import { DEFAULT_CLIENTS, DEFAULT_CALENDAR, COLORS, GRADES, TERMS, STATUSES, PAYMENTS, FAHAD, DEFAULT_FILTERS, initialCourses, metrics, filterCourses, validateCourses, validateClients, validateCalendar, currentSemester, coursesForSemester } from './model.js';
+import { DEFAULT_CLIENTS, DEFAULT_CALENDAR, COLORS, GRADES, TERMS, STATUSES, PAYMENTS, FAHAD, DEFAULT_FILTERS, initialCourses, metrics, filterCourses, validateCourses, validateClients, validateCalendar, currentSemester, coursesForSemester, courseDefaultsForClient, removeClientData, restoreClientData } from './model.js';
 
 const $ = selector => document.querySelector(selector);
 const STORAGE_KEY = 'course-status-payments:v1';
-const state = { clients: DEFAULT_CLIENTS.map(client => ({ ...client })), calendar: structuredClone(DEFAULT_CALENDAR), semester: 'current', courses: initialCourses(), student: 'all', filters: { ...DEFAULT_FILTERS }, view: 'table', selected: new Set(), editing: null };
+const state = { clients: DEFAULT_CLIENTS.map(client => ({ ...client })), calendar: structuredClone(DEFAULT_CALENDAR), semester: 'current', courses: initialCourses(), student: 'all', filters: { ...DEFAULT_FILTERS }, view: 'table', selected: new Set(), editing: null, editingClient: null, courseEditedFields: new Set(), storageFailed: false };
 let STUDENTS = state.clients;
 const todayISO = () => { const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()); const get = key => parts.find(part => part.type === key).value; return get('year') + '-' + get('month') + '-' + get('day'); };
 const activeSemester = () => currentSemester(state.calendar, todayISO());
@@ -35,22 +35,32 @@ try {
   storageError = 'Saved data could not be loaded. The original courses are shown; import a backup to restore your changes.';
 }
 
-function toast(message, error = false) {
+function toast(message, error = false, action = null) {
+  if (state.storageFailed && !error) return;
   clearTimeout(toastTimer);
   const element = $('#toast');
   element.textContent = message;
+  if (action) {
+    const button = document.createElement('button');
+    button.type = 'button'; button.className = 'toast-action'; button.textContent = action.label;
+    button.addEventListener('click', action.run, { once: true }); element.append(button);
+  }
   element.classList.toggle('is-error', error);
   element.hidden = false;
-  toastTimer = setTimeout(() => { element.hidden = true; }, error ? 6500 : 3000);
+  toastTimer = setTimeout(() => { element.hidden = true; }, action ? 12000 : error ? 6500 : 3000);
 }
 
 function persist() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, calendarSeedVersion: 1, savedAt: new Date().toISOString(), clients: state.clients, calendar: state.calendar, courses: state.courses }));
     $('#save-status').innerHTML = '<span class="save-dot"></span>Changes saved in this browser';
+    state.storageFailed = false;
+    return true;
   } catch {
+    state.storageFailed = true;
     $('#save-status').textContent = 'Not saved — export a backup to keep your changes';
     toast('Your browser could not save these changes. Export a backup before closing the page.', true);
+    return false;
   }
 }
 
@@ -158,7 +168,7 @@ function renderResults() {
   $('#clear-filters').hidden = Object.keys(DEFAULT_FILTERS).every(field => state.filters[field] === DEFAULT_FILTERS[field]);
   if (!courses.length) {
     const hasFilters = !$('#clear-filters').hidden;
-    $('#course-results').innerHTML = '<div class="empty-state">' + icon(hasFilters ? 'search' : 'book') + '<h2>' + (hasFilters ? 'No matching courses' : state.student === 'all' ? state.semester === 'all' ? 'Your tracker starts here' : 'No courses in this semester yet' : 'No courses for ' + esc(state.student) + ' in this semester') + '</h2><p>' + (hasFilters ? 'Try a different search or clear your filters.' : state.semester === 'all' ? 'Add a course to start tracking progress, grades, and payments.' : 'Add a course here, or select All semesters to see every record.') + '</p><button class="button button-primary" data-action="' + (hasFilters ? 'clear-filters' : 'add-course') + '">' + (hasFilters ? 'Clear filters' : 'Add Course') + '</button></div>';
+    $('#course-results').innerHTML = !state.clients.length ? '<div class="empty-state">' + icon('user') + '<h2>Add your first client</h2><p>Choose their degree, term, year, and course rate, then start adding courses.</p><button class="button button-primary" data-action="add-client">Add Client</button></div>' : '<div class="empty-state">' + icon(hasFilters ? 'search' : 'book') + '<h2>' + (hasFilters ? 'No matching courses' : state.student === 'all' ? state.semester === 'all' ? 'Your tracker starts here' : 'No courses in this semester yet' : 'No courses for ' + esc(state.student) + ' in this semester') + '</h2><p>' + (hasFilters ? 'Try a different search or clear your filters.' : state.semester === 'all' ? 'Add a course to start tracking progress, grades, and payments.' : 'Add a course here, or select All semesters to see every record.') + '</p><button class="button button-primary" data-action="' + (hasFilters ? 'clear-filters' : 'add-course') + '">' + (hasFilters ? 'Clear filters' : 'Add Course') + '</button></div>';
   } else if (state.view === 'cards') {
     $('#course-results').innerHTML = renderCards(courses);
   } else if (state.view === 'groups') {
@@ -179,8 +189,17 @@ function renderResults() {
   $('#selection-count').textContent = state.selected.size + ' selected';
 }
 
-function renderAll() { renderSemester(); renderTabs(); renderSummary(); renderTermTabs(); renderYearOptions(); renderResults(); }
-function saveAndRender() { persist(); renderAll(); }
+function renderClientOverview() {
+  const client = state.clients.find(item => item.name === state.student);
+  const panel = $('#client-overview');
+  panel.hidden = !client;
+  if (!client) { panel.innerHTML = ''; return; }
+  const count = scopedCourses().length;
+  const degree = client.degree === 'Bachelor' ? 'Bachelor’s' : client.degree === 'Master' ? 'Master’s' : 'Not set';
+  panel.innerHTML = '<div class="client-overview-heading"><div><h2>' + esc(client.name) + '</h2><p>' + count + ' course' + (count === 1 ? '' : 's') + ' across all semesters</p></div><div class="client-overview-actions"><button class="button button-outline" data-action="edit-client">' + icon('edit') + 'Edit Client</button><button class="button button-danger" data-action="delete-client">' + icon('trash') + 'Delete Client</button></div></div><dl class="client-settings"><div><dt>Degree level</dt><dd>' + degree + '</dd></div><div><dt>Terms</dt><dd>' + esc(client.terms.join(', ') || 'Not set') + '</dd></div><div><dt>Default year</dt><dd>' + (client.year ?? 'Not set') + '</dd></div><div><dt>Rate per course</dt><dd>' + (client.rate == null ? 'Not set' : currency(client.rate)) + '</dd></div></dl>';
+}
+function renderAll() { renderSemester(); renderTabs(); renderClientOverview(); renderSummary(); renderTermTabs(); renderYearOptions(); renderResults(); }
+function saveAndRender() { const saved = persist(); renderAll(); return saved; }
 
 function populateControls() {
   for (const [id, values, label] of [
@@ -197,7 +216,9 @@ function populateControls() {
 }
 
 function openCourse(id = null) {
+  if (!state.clients.length) { openClient(); toast('Add a client before adding a course.'); return; }
   state.editing = id;
+  state.courseEditedFields.clear();
   const form = $('#course-form');
   form.reset();
   $('#form-error').hidden = true;
@@ -208,16 +229,34 @@ function openCourse(id = null) {
     for (const field of ['course', 'student', 'term', 'status', 'grade', 'paymentStatus', 'paymentAmount', 'paidToFahad', 'year']) form.elements.namedItem(field).value = course[field] ?? '';
   } else {
     if (state.student !== 'all') form.elements.namedItem('student').value = state.student;
-    const semester = selectedSemester() || activeSemester();
-    form.elements.namedItem('year').value = String(semester?.year || Number(todayISO().slice(0, 4)));
-    const session = semester?.sessions.find(item => item.start <= todayISO() && todayISO() <= item.end) || semester?.sessions[0];
-    if (session) form.elements.namedItem('term').value = session.term;
+    applyCourseClientDefaults(false);
   }
+  updateCourseRateHint();
   $('#course-dialog-title').textContent = course ? 'Edit Course' : 'Add Course';
   $('#course-submit').textContent = course ? 'Save Changes' : 'Add Course';
   $('#course-dialog').showModal();
   $('#course-code').focus();
 }
+function updateCourseRateHint() {
+  const client = state.clients.find(item => item.name === $('#course-student').value);
+  $('#course-rate-hint').textContent = client?.rate == null ? 'No default rate set. Enter a rate for this course.' : 'Client default: ' + currency(client.rate) + '. You can override it for this course.';
+}
+function applyCourseClientDefaults(preserveEdits = true) {
+  const client = state.clients.find(item => item.name === $('#course-student').value);
+  if (!client) return;
+  const semester = selectedSemester() || activeSemester();
+  const session = semester?.sessions.find(item => item.start <= todayISO() && todayISO() <= item.end) || semester?.sessions[0];
+  const defaults = courseDefaultsForClient(client, session?.term || '');
+  const values = { term: defaults.term || session?.term || '', year: defaults.year ?? semester?.year ?? Number(todayISO().slice(0,4)), paymentAmount: defaults.paymentAmount ?? '' };
+  for (const [field,value] of Object.entries(values)) {
+    const input = $('#course-form').elements.namedItem(field);
+    if (!preserveEdits || !state.courseEditedFields.has(field)) input.value = value;
+  }
+}
+$('#course-student').addEventListener('change', () => { if (!state.editing) applyCourseClientDefaults(); updateCourseRateHint(); });
+for (const eventName of ['input', 'change']) $('#course-form').addEventListener(eventName, event => {
+  if (['term', 'year', 'paymentAmount'].includes(event.target.name)) state.courseEditedFields.add(event.target.name);
+});
 function confirmAction(title, message, button, callback, destructive = false) {
   $('#confirm-title').textContent = title;
   $('#confirm-message').textContent = message;
@@ -269,6 +308,8 @@ document.addEventListener('click', event => {
   if (button.dataset.action === 'grade-scale') $('#grade-dialog').showModal();
   if (button.dataset.action === 'add-course') openCourse();
   if (button.dataset.action === 'add-client') openClient();
+  if (button.dataset.action === 'edit-client') openClient(state.student);
+  if (button.dataset.action === 'delete-client') deleteClient(state.student);
   if (button.dataset.action === 'calendar') openCalendar();
   if (button.dataset.calendarEdit) editCalendar(button.dataset.calendarEdit);
   if (button.dataset.calendarDelete) deleteCalendar(button.dataset.calendarDelete);
@@ -322,7 +363,11 @@ $('#course-form').addEventListener('submit', event => {
     if (duplicate) throw new Error(record.student + ' already has this course in the same year and session. Edit the existing record instead.');
     const validated = validateCourses([record], state.clients)[0];
     if (state.editing) state.courses = state.courses.map(course => course.id === state.editing ? validated : course);
-    else state.courses.push(validated);
+    else {
+      state.courses.push(validated); state.student = validated.student;
+      state.semester = state.calendar.find(item => item.year === validated.year && item.sessions.some(session => session.term === validated.term))?.id || 'all';
+      clearFilters();
+    }
     const wasEditing = Boolean(state.editing);
     $('#course-dialog').close();
     saveAndRender();
@@ -374,7 +419,7 @@ $('#import-file').addEventListener('change', async event => {
     let calendar = parsed.version === 2 ? validateCalendar(parsed.calendar) : structuredClone(DEFAULT_CALENDAR);
     if (!calendar.length && !parsed.calendarSeedVersion) calendar = structuredClone(DEFAULT_CALENDAR);
     const courses = validateCourses(parsed.courses, clients);
-    confirmAction('Import ' + courses.length + ' courses?', 'This replaces the ' + state.courses.length + ' courses currently saved in this browser. Export your current records first if you want to keep them.', 'Import Backup', () => {
+    confirmAction('Import ' + clients.length + ' clients and ' + courses.length + ' courses?', 'This replaces the ' + state.clients.length + ' clients and ' + state.courses.length + ' courses currently saved in this browser, including client settings and calendar dates. Export your current records first if you want to keep them.', 'Import Backup', () => {
       state.courses = courses; state.clients = clients; STUDENTS = state.clients; state.calendar = calendar; state.student = 'all'; state.semester = 'current';
       state.selected.clear();
       clearFilters(); saveAndRender();
@@ -436,10 +481,22 @@ function renderSemester() {
   }
 }
 
-function openClient() {
+function openClient(name = null) {
+  const client = name ? state.clients.find(item => item.name === name) : null;
+  state.editingClient = client?.name || null;
   $('#client-form').reset();
   $('#client-error').hidden = true;
-  const preferred = COLORS[state.clients.length % COLORS.length];
+  const semester = selectedSemester() || activeSemester();
+  const session = semester?.sessions.find(item => item.start <= todayISO() && todayISO() <= item.end);
+  const selectedTerms = client ? client.terms : session ? [session.term] : [];
+  $('#client-terms').innerHTML = TERMS.map(term => '<label class="client-term-option"><input type="checkbox" name="terms" value="' + term + '"' + (selectedTerms.includes(term) ? ' checked' : '') + '><span>' + term + '</span></label>').join('');
+  $('#client-name').value = client?.name || '';
+  $('#client-degree').value = client?.degree || '';
+  $('#client-year').value = client ? client.year ?? '' : semester?.year ?? Number(todayISO().slice(0,4));
+  $('#client-rate').value = client?.rate ?? '';
+  $('#client-title').textContent = client ? 'Edit Client' : 'Add Client';
+  $('#client-submit').textContent = client ? 'Save Client' : 'Add Client';
+  const preferred = client?.color || COLORS[state.clients.length % COLORS.length];
   $('#client-colors').innerHTML = COLORS.map(color => '<label class="color-option ' + color + '" title="' + color + '"><input type="radio" name="color" value="' + color + '"' + (color === preferred ? ' checked' : '') + '><span class="color-swatch"></span><span class="sr-only">' + color + '</span></label>').join('');
   $('#client-dialog').showModal();
   $('#client-name').focus();
@@ -450,19 +507,43 @@ $('#client-form').addEventListener('submit', event => {
   const form = new FormData(event.target);
   try {
     const name = String(form.get('name')).trim().replace(/\s+/g, ' ');
-    const clients = validateClients([...state.clients, { name, color: form.get('color') }]);
-    state.clients = clients; STUDENTS = state.clients;
+    const previous = state.editingClient;
+    const client = { name, color: form.get('color'), terms: form.getAll('terms'), year: form.get('year') === '' ? null : Number(form.get('year')), rate: form.get('rate') === '' ? null : Number(form.get('rate')), degree: form.get('degree') };
+    const clients = validateClients(previous ? state.clients.map(item => item.name === previous ? client : item) : [...state.clients, client]);
+    const courses = validateCourses(state.courses.map(course => course.student === previous ? { ...course, student: name } : course), clients);
+    state.clients = clients; state.courses = courses; STUDENTS = state.clients;
     state.student = name;
+    state.selected.clear();
+    if (!previous) state.semester = client.terms.length ? state.calendar.find(item => item.year === client.year && client.terms.every(term => item.sessions.some(session => session.term === term)))?.id || 'all' : 'all';
     clearFilters();
     $('#client-dialog').close();
     saveAndRender();
     populateClientOptions();
-    toast('Client added');
+    toast(previous ? 'Client updated. Existing course rates were kept.' : 'Client added');
   } catch (error) {
     $('#client-error').textContent = error.message;
     $('#client-error').hidden = false;
   }
 });
+function deleteClient(name) {
+  const client = state.clients.find(item => item.name === name);
+  if (!client) return;
+  const count = state.courses.filter(course => course.student === name).length;
+  confirmAction('Delete ' + name + '?', count ? 'This also removes ' + count + ' course record' + (count === 1 ? '' : 's') + ' belonging to this client. Other clients and their courses are kept. You can undo immediately after deleting, or export a backup first to keep a copy.' : 'This removes the client from your tracker. You can undo immediately after deleting.', count ? 'Delete Client & Courses' : 'Delete Client', () => {
+    const previous = { client: structuredClone(client), courses: structuredClone(state.courses.filter(course => course.student === name)), semester: state.semester };
+    const remaining = removeClientData(state.clients, state.courses, name);
+    state.clients = remaining.clients; state.courses = remaining.courses; STUDENTS = state.clients;
+    state.student = 'all'; state.selected.clear(); clearFilters(); populateClientOptions();
+    const saved = saveAndRender();
+    if (saved) toast(name + ' deleted' + (count ? ' with ' + count + ' course' + (count === 1 ? '' : 's') : '') + '.', false, { label: 'Undo', run: () => {
+      try {
+        const restored = restoreClientData(state.clients, state.courses, previous.client, previous.courses);
+        state.clients = restored.clients; state.courses = restored.courses; state.student = previous.client.name; state.semester = previous.semester;
+        STUDENTS = state.clients; state.selected.clear(); clearFilters(); populateClientOptions(); saveAndRender(); toast('Client restored.');
+      } catch (error) { toast(error.message, true); }
+    }});
+  }, true);
+}
 
 function calendarLabels() {
   const name = $('#calendar-name').value;

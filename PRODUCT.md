@@ -17,6 +17,8 @@ Keep client course records, semester sessions, grades, and payment tracking in a
 ## Capabilities and Constraints
 Add new named clients with a color and separate course records. Support table, card, and client-group views, search, filters, bulk status changes, course editing and deletion, and a CGPA scale dialog.
 
+Client profiles include any combination of the six terms, an optional default year, rate per course, and Bachelor’s or Master’s degree level. Terms use checkboxes in the add/edit form. Each course retains one term; new courses prefer the selected semester’s session when included in the client’s terms, otherwise the first selected term in calendar-year order. Defaults prefill new courses; each course keeps an independent editable rate. Changing a client default never rewrites existing courses. Client names and settings can be edited. Deleting a client removes only their course records after explicit in-app confirmation, with an immediate Undo option. The tracker supports zero clients and migrates legacy single-term client settings through version 2 JSON backups.
+
 Open the dashboard on the current semester and show both sessions. Permit switching to named past or future semesters and All semesters. Determine the current semester using the Asia/Dhaka calendar date. Semester membership requires the matching course year and session. CGPA remains cumulative across graded 3-credit courses.
 
 The initial 36 courses come from the saved tracker: 12 each for ARMOND, STEVE, and MAC, and none for THEO. Unknown course years, grades, statuses, payments, and amounts remain unset. Original records remain visible under All semesters until assigned a year.

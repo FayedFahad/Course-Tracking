@@ -58,6 +58,7 @@
   </header>
 
   <main class="page-width main-content">
+    <section id="client-overview" class="client-overview" aria-label="Selected client" hidden></section>
     <section class="semester-bar" aria-label="Semester calendar">
       <div class="semester-intro"><h2 id="semester-title">Semester calendar</h2><p id="semester-caption">Add your dates to show the current semester.</p></div>
       <div id="semester-sessions" class="semester-sessions"></div>
@@ -142,7 +143,7 @@
         <label>Status<select name="status" id="course-status"></select></label>
         <label>Grade<select name="grade" id="course-grade"></select></label>
         <label>Payment status<select name="paymentStatus" id="course-payment"></select></label>
-        <label>Payment amount ($)<input name="paymentAmount" type="number" min="0" max="100000000" step="0.01" placeholder="Not set" inputmode="decimal"></label>
+        <label>Course rate ($)<input name="paymentAmount" id="course-rate" type="number" min="0" max="100000000" step="0.01" placeholder="Not set" inputmode="decimal"><span id="course-rate-hint" class="field-help"></span></label>
         <label>Paid to Fahad<select name="paidToFahad" id="course-fahad"></select></label>
       </div>
       <p class="form-note">Each degree course is worth 3 credits. You can fill in the rest later.</p>
@@ -151,13 +152,20 @@
     </form>
   </dialog>
 
-  <dialog id="client-dialog" class="dialog confirm-dialog" aria-labelledby="client-title">
+  <dialog id="client-dialog" class="dialog client-dialog" aria-labelledby="client-title">
     <form id="client-form">
       <div class="dialog-heading"><span class="dialog-icon"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></span><div><h2 id="client-title">Add Client</h2><p>Create a space for a client's courses and payments.</p></div><button type="button" class="icon-button dialog-close" data-close="client-dialog" aria-label="Close client form"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
-      <label class="standalone-label">Client name <span class="required">*</span><input id="client-name" name="name" required maxlength="60" placeholder="Enter client name" autocomplete="off"></label>
+      <div class="form-grid">
+        <label class="full-width">Client name <span class="required">*</span><input id="client-name" name="name" required maxlength="60" placeholder="Enter client name" autocomplete="off"></label>
+        <label>Degree level<select id="client-degree" name="degree"><option value="">Not set</option><option value="Bachelor">Bachelor’s</option><option value="Master">Master’s</option></select></label>
+        <label>Default year<input id="client-year" name="year" type="number" min="2000" max="2100" step="1" placeholder="Not set" inputmode="numeric"></label>
+        <label class="full-width">Rate per course ($)<input id="client-rate" name="rate" type="number" min="0" max="100000000" step="0.01" placeholder="e.g. 120" inputmode="decimal"></label>
+      </div>
+      <fieldset class="client-terms" aria-describedby="client-terms-hint"><legend>Terms</legend><p id="client-terms-hint" class="field-help">Select all terms this client will attend. You can change them later.</p><div id="client-terms" class="client-term-options"></div></fieldset>
+      <p class="form-note">Each course has one term and its own editable year and rate. Client settings fill in new courses; existing courses stay as entered.</p>
       <fieldset class="color-picker"><legend>Client color</legend><div id="client-colors"></div></fieldset>
       <p id="client-error" class="form-error" role="alert" hidden></p>
-      <div class="dialog-footer"><button type="button" class="button button-outline" data-close="client-dialog">Cancel</button><button type="submit" class="button button-primary">Add Client</button></div>
+      <div class="dialog-footer"><button type="button" class="button button-outline" data-close="client-dialog">Cancel</button><button type="submit" id="client-submit" class="button button-primary">Add Client</button></div>
     </form>
   </dialog>
 

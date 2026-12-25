@@ -2,7 +2,7 @@ export const COLORS = ['teal', 'indigo', 'purple', 'amber'];
 export const DEFAULT_CLIENTS = [
   { name: 'ARMOND', color: 'teal' }, { name: 'STEVE', color: 'indigo' },
   { name: 'MAC', color: 'purple' }, { name: 'THEO', color: 'amber' }
-];
+].map(client => ({ ...client, terms: [], year: null, rate: null, degree: '' }));
 // Session starts and final-submission deadlines from the supplied UMPI 2026–2027 YourPace calendar.
 export const DEFAULT_CALENDAR = [
   {
@@ -63,6 +63,7 @@ export const GRADES = [
   { letter: 'B-', value: 2.67, color: 'purple' }
 ];
 export const TERMS = ['Spring-1', 'Spring-2', 'Summer-1', 'Summer-2', 'Fall-1', 'Fall-2'];
+export const DEGREES = ['Bachelor', 'Master'];
 export const STATUSES = ['M1', 'M2', 'M3', 'M4', 'M5', 'Draft', 'Final', 'In Progress', 'Completed', 'Planned', 'Registered'];
 export const PAYMENTS = ['Paid', 'Paid in advance', 'Pending', 'Unpaid', 'Partial'];
 export const FAHAD = ['Paid', 'Unpaid'];
@@ -71,21 +72,69 @@ const ACTIVE_STATUSES = new Set(['M1', 'M2', 'M3', 'M4', 'M5', 'Draft', 'Final',
 const validId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(value);
 const validYear = value => Number.isInteger(value) && value >= 2000 && value <= 2100;
 const cents = value => Math.round((value + Number.EPSILON) * 100);
-const normalizeTerm = value => typeof value === 'string' ? value.trim().replace(/^(Spring|Summer|Fall)\s+([12])$/, '$1-$2') : value;
+const normalizeTerm = value => typeof value === 'string' ? value.trim().replace(/^(Spring|Summer|Fall)[\s-]+([12])$/i, (_, season, session) => season[0].toUpperCase() + season.slice(1).toLowerCase() + '-' + session) : value;
 
 export function validateClients(input) {
-  if (!Array.isArray(input) || input.length < 1 || input.length > 200) throw new Error('Keep between 1 and 200 clients.');
+  if (!Array.isArray(input) || input.length > 200) throw new Error('Keep up to 200 clients.');
   const names = new Set();
   return input.map(raw => {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('The backup contains an invalid client.');
     const name = typeof raw?.name === 'string' ? raw.name.trim() : '';
     const key = name.toLowerCase();
     if (!name || name.length > 60) throw new Error('Client names must be between 1 and 60 characters.');
     if (key === 'all') throw new Error('Choose a more specific client name than “All”; it is reserved for the client filter.');
     if (names.has(key)) throw new Error('A client with this name already exists.');
     if (!COLORS.includes(raw.color)) throw new Error('Choose an available client color.');
+    let selectedTerms;
+    if (raw.terms === undefined) {
+      const legacyTerm = normalizeTerm(raw.term ?? '');
+      if (legacyTerm !== '' && !TERMS.includes(legacyTerm)) throw new Error('Choose valid client terms, or leave them unset.');
+      selectedTerms = legacyTerm === '' ? [] : [legacyTerm];
+    } else {
+      if (!Array.isArray(raw.terms)) throw new Error('Client terms must be a list of available terms.');
+      selectedTerms = raw.terms.map(normalizeTerm);
+      if (selectedTerms.some(term => !TERMS.includes(term))) throw new Error('Choose valid client terms, or leave them unset.');
+    }
+    const terms = TERMS.filter(term => selectedTerms.includes(term));
+    const year = raw.year ?? null;
+    if (year !== null && !validYear(year)) throw new Error('Client years must be whole numbers between 2000 and 2100, or left unset.');
+    const rate = raw.rate ?? null;
+    if (rate !== null && (typeof rate !== 'number' || !Number.isFinite(rate) || rate < 0 || rate > 100000000)) throw new Error('Client rates must be between 0 and 100,000,000, or left unset.');
+    const degree = raw.degree ?? '';
+    if (degree !== '' && !DEGREES.includes(degree)) throw new Error('Choose Bachelor or Master, or leave the degree unset.');
     names.add(key);
-    return { name, color: raw.color };
+    return { name, color: raw.color, terms, year, rate: rate === null ? null : cents(rate) / 100, degree };
   });
+}
+
+export function courseDefaultsForClient(client, preferredTerm = '') {
+  const [validated] = validateClients([client]);
+  const preferred = normalizeTerm(preferredTerm);
+  const term = validated.terms.includes(preferred) ? preferred : validated.terms[0] || '';
+  return { term, year: validated.year, paymentAmount: validated.rate };
+}
+
+export function removeClientData(clients, courses, name) {
+  const validatedClients = validateClients(clients);
+  const validatedCourses = validateCourses(courses, validatedClients);
+  const key = typeof name === 'string' ? name.trim().toLowerCase() : '';
+  const client = validatedClients.find(item => item.name.toLowerCase() === key);
+  if (!client) throw new Error('This client does not exist.');
+  const remainingClients = validatedClients.filter(item => item.name !== client.name);
+  const remainingCourses = validatedCourses.filter(item => item.student !== client.name);
+  return { clients: remainingClients, courses: validateCourses(remainingCourses, remainingClients) };
+}
+
+export function restoreClientData(clients, courses, deletedClient, deletedCourses) {
+  const currentClients = validateClients(clients);
+  const currentCourses = validateCourses(courses, currentClients);
+  const [client] = validateClients([deletedClient]);
+  if (currentClients.some(item => item.name.toLowerCase() === client.name.toLowerCase())) throw new Error('A client with this name already exists. Rename it before undoing this deletion.');
+  const restoredCourses = validateCourses(deletedCourses, [client]);
+  const currentIds = new Set(currentCourses.map(course => course.id));
+  if (restoredCourses.some(course => currentIds.has(course.id))) throw new Error('A course with a restored ID already exists. Resolve the conflict before undoing this deletion.');
+  const restoredClients = validateClients([...currentClients, client]);
+  return { clients: restoredClients, courses: validateCourses([...currentCourses, ...restoredCourses], restoredClients) };
 }
 
 export function initialCourses() {

@@ -228,6 +228,39 @@ input[type="checkbox"] { width: 13px; height: 13px; min-height: 0; margin: 0; pa
 .dialog-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; margin-top: 15px; border-top: 1px solid var(--line); color: #506482; font-size: 11px; }
 #current-cgpa { color: #3516e5; font-weight: 500; }
 .course-dialog { width: min(560px, calc(100% - 28px)); }
+.client-dialog { width: min(560px, calc(100% - 28px)); }
+.client-dialog .dialog-footer { justify-content: flex-end; }
+.client-terms { min-width: 0; border: 0; padding: 0; margin: 16px 0 0; }
+.client-terms legend { padding: 0; font-size: 12px; font-weight: 500; }
+.client-terms .field-help { margin: 5px 0 9px; }
+.client-term-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.client-term-option { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px; font-size: 12px; cursor: pointer; }
+.client-term-option:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+.client-term-option:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+.client-term-option input[type="checkbox"] { width: 15px; height: 15px; flex-shrink: 0; }
+.form-grid .full-width { grid-column: 1 / -1; }
+.field-help { display: block; font-size: 11px; font-weight: 400; color: #586a83; line-height: 1.6; margin-top: 5px; }
+.client-overview { margin-bottom: 20px; padding: 18px 20px; border: 1px solid var(--border); border-radius: var(--radius); background: #fff; }
+.client-overview-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.client-overview-heading > div:first-child { min-width: 0; }
+.client-overview h2 { font-size: 18px; font-weight: 650; overflow-wrap: anywhere; }
+.client-overview p { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.client-overview-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.client-settings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.client-settings dt { font-size: 11px; color: #586a83; margin-bottom: 4px; }
+.client-settings dd { font-size: 13px; margin: 0; font-variant-numeric: tabular-nums; }
+.toast-action { margin-left: 14px; padding: 4px 8px; min-height: 30px; border: 1px solid #b8c5dc; border-radius: 5px; color: #fff; font-size: 13px; font-weight: 600; }
+.toast-action:hover { background: #30415f; }
+@media (max-width: 600px) {
+  .client-overview { padding: 16px; }
+  .client-overview-heading { align-items: flex-start; flex-direction: column; gap: 12px; }
+  .client-overview-actions { width: 100%; }
+  .client-overview-actions .button { min-height: 40px; flex: 1; }
+  .client-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+  .client-dialog .form-grid { grid-template-columns: 1fr; }
+  .client-term-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .client-dialog .form-grid input, .client-dialog .form-grid select { min-height: 42px; font-size: 16px; }
+}
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
 .form-grid label { display: block; font-size: 12px; font-weight: 500; }
 .form-grid input, .form-grid select { width: 100%; margin-top: 5px; min-height: 38px; font-size: 13px; font-weight: 400; }

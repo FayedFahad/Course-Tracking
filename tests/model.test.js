@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DEFAULT_CLIENTS, DEFAULT_CALENDAR, coursesForSemester, DEFAULT_FILTERS, initialCourses, metrics, filterCourses, validateClients, validateCourses, validateCalendar, currentSemester, TERMS, DEGREES, courseDefaultsForClient, removeClientData, restoreClientData, importClientCourses } from '../model.js';
+import { DEFAULT_CLIENTS, DEFAULT_CALENDAR, coursesForSemester, DEFAULT_FILTERS, initialCourses, metrics, filterCourses, validateClients, validateCourses, validateCalendar, currentSemester, TERMS, DEGREES, courseDefaultsForClient, removeClientData, restoreClientData, importClientCourses, applyCourseSeed } from '../model.js';
 
 const course = overrides => ({ ...initialCourses()[0], ...overrides });
 const sampleCalendar = () => [{
@@ -18,6 +18,32 @@ test('reference records preserve all 36 courses and unknown years and amounts', 
   assert.ok(courses.every(item => item.year === null && item.paymentAmount === null));
   assert.equal(courses.filter(item => item.term === 'Spring-1').length, 3);
   assert.equal(courses.filter(item => item.term === 'Spring-2').length, 3);
+});
+
+test('Renee’s course list seeds new trackers and merges into an existing profile only once', () => {
+  const baseline = initialCourses();
+  const fresh = applyCourseSeed(DEFAULT_CLIENTS, baseline);
+  assert.equal(fresh.seededClient, 'Renee');
+  assert.deepEqual(fresh.courses.slice(0, baseline.length), baseline);
+  const newCourses = fresh.courses.slice(baseline.length);
+  assert.equal(newCourses.length, 18);
+  assert.ok(newCourses.every(item => item.student === 'Renee' && item.title && !item.term && item.year === null));
+  assert.deepEqual(newCourses.filter(item => !item.instructor).map(item => item.course), ['BUS 441', 'BUS 442']);
+
+  const clients = validateClients([...DEFAULT_CLIENTS, { name: 'rEnEe', color: 'purple', rate: 120 }]);
+  const savedCourse = course({ id: 'saved-bus-321', student: 'rEnEe', course: 'BUS 321', year: 2027, term: 'Spring-1', grade: 'A', paymentAmount: 120 });
+  const upgraded = applyCourseSeed(clients, [...baseline, savedCourse]);
+  assert.equal(upgraded.seededClient, 'rEnEe');
+  assert.deepEqual(upgraded.clients, clients);
+  assert.equal(upgraded.courses.length, baseline.length + 18);
+  assert.deepEqual(upgraded.courses[baseline.length], {
+    ...savedCourse, title: 'Human Resource Management', instructor: 'Jono A Anzalone'
+  });
+
+  const afterDeletion = upgraded.courses.filter(item => item.id !== savedCourse.id);
+  const reopened = applyCourseSeed(upgraded.clients, afterDeletion, upgraded.courseSeedVersion);
+  assert.equal(reopened.seededClient, null);
+  assert.deepEqual(reopened.courses, afterDeletion);
 });
 
 test('new clients can receive courses without changing a fixed client list', () => {

@@ -1,8 +1,8 @@
-import { DEFAULT_CLIENTS, DEFAULT_CALENDAR, COLORS, GRADES, TERMS, STATUSES, PAYMENTS, FAHAD, DEFAULT_FILTERS, initialCourses, metrics, filterCourses, validateCourses, validateClients, validateCalendar, currentSemester, coursesForSemester, courseDefaultsForClient, removeClientData, restoreClientData, importClientCourses } from './model.js';
+import { DEFAULT_CLIENTS, DEFAULT_CALENDAR, COLORS, GRADES, TERMS, STATUSES, PAYMENTS, FAHAD, DEFAULT_FILTERS, initialCourses, metrics, filterCourses, validateCourses, validateClients, validateCalendar, currentSemester, coursesForSemester, courseDefaultsForClient, removeClientData, restoreClientData, importClientCourses, applyCourseSeed } from './model.js';
 
 const $ = selector => document.querySelector(selector);
 const STORAGE_KEY = 'course-status-payments:v1';
-const state = { clients: DEFAULT_CLIENTS.map(client => ({ ...client })), calendar: structuredClone(DEFAULT_CALENDAR), semester: 'current', courses: initialCourses(), student: 'all', filters: { ...DEFAULT_FILTERS }, view: 'table', selected: new Set(), editing: null, editingClient: null, courseEditedFields: new Set(), storageFailed: false };
+const state = { clients: DEFAULT_CLIENTS.map(client => ({ ...client })), calendar: structuredClone(DEFAULT_CALENDAR), semester: 'current', courses: initialCourses(), courseSeedVersion: 0, student: 'all', filters: { ...DEFAULT_FILTERS }, view: 'table', selected: new Set(), editing: null, editingClient: null, courseEditedFields: new Set(), storageFailed: false };
 let STUDENTS = state.clients;
 const todayISO = () => { const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()); const get = key => parts.find(part => part.type === key).value; return get('year') + '-' + get('month') + '-' + get('day'); };
 const activeSemester = () => currentSemester(state.calendar, todayISO());
@@ -19,21 +19,38 @@ const studentBadge = name => '<span class="student-badge ' + studentColor(name) 
 let toastTimer;
 let confirmCallback = null;
 let storageError = '';
+let courseSeedError = '';
+let courseSeedApplied = false;
+
+function readBackup(parsed, versionError) {
+  if (![1, 2].includes(parsed?.version)) throw new Error(versionError);
+  const clients = parsed.version === 2 ? validateClients(parsed.clients) : structuredClone(DEFAULT_CLIENTS);
+  let calendar = parsed.version === 2 ? validateCalendar(parsed.calendar) : structuredClone(DEFAULT_CALENDAR);
+  if (!calendar.length && !parsed.calendarSeedVersion) calendar = structuredClone(DEFAULT_CALENDAR);
+  return { clients, calendar, courses: validateCourses(parsed.courses, clients), courseSeedVersion: parsed.courseSeedVersion ?? 0 };
+}
 
 try {
   const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved) {
-    const parsed = JSON.parse(saved);
-    if (![1, 2].includes(parsed.version)) throw new Error('Unsupported data version');
-    const clients = parsed.version === 2 ? validateClients(parsed.clients) : DEFAULT_CLIENTS.map(client => ({ ...client }));
-    let calendar = parsed.version === 2 ? validateCalendar(parsed.calendar) : structuredClone(DEFAULT_CALENDAR);
-    if (!calendar.length && !parsed.calendarSeedVersion) calendar = structuredClone(DEFAULT_CALENDAR);
-    const courses = validateCourses(parsed.courses, clients);
-    state.clients = clients; state.calendar = calendar; state.courses = courses; STUDENTS = state.clients;
-  }
+  if (saved) Object.assign(state, readBackup(JSON.parse(saved), 'Unsupported data version'));
 } catch {
   storageError = 'Saved data could not be loaded. The original courses are shown; import a backup to restore your changes.';
 }
+
+if (!storageError) {
+  try {
+    const { seededClient, ...data } = applyCourseSeed(state.clients, state.courses, state.courseSeedVersion);
+    courseSeedApplied = state.courseSeedVersion !== data.courseSeedVersion;
+    Object.assign(state, data);
+    if (seededClient) {
+      state.student = seededClient;
+      state.semester = 'all';
+    }
+  } catch (error) {
+    courseSeedError = 'Renee’s courses could not be added. ' + error.message;
+  }
+}
+STUDENTS = state.clients;
 
 function toast(message, error = false, action = null) {
   if (state.storageFailed && !error) return;
@@ -52,7 +69,7 @@ function toast(message, error = false, action = null) {
 
 function persist() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, calendarSeedVersion: 1, savedAt: new Date().toISOString(), clients: state.clients, calendar: state.calendar, courses: state.courses }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...backupData(), savedAt: new Date().toISOString() }));
     $('#save-status').innerHTML = '<span class="save-dot"></span>Changes saved in this browser';
     state.storageFailed = false;
     return true;
@@ -396,8 +413,13 @@ $('#confirm-action').addEventListener('click', () => {
 });
 $('#confirm-dialog').addEventListener('close', () => { confirmCallback = null; });
 
+function backupData() {
+  const { courseSeedVersion, clients, calendar, courses } = state;
+  return { version: 2, calendarSeedVersion: 1, courseSeedVersion, clients, calendar, courses };
+}
+
 $('#export-button').addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify({ version: 2, calendarSeedVersion: 1, exportedAt: new Date().toISOString(), clients: state.clients, calendar: state.calendar, courses: state.courses }, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ ...backupData(), exportedAt: new Date().toISOString() }, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -432,13 +454,11 @@ $('#import-file').addEventListener('change', async event => {
     if (file.size > 5 * 1024 * 1024) throw new Error('Choose a backup smaller than 5 MB.');
     const parsed = JSON.parse(await file.text());
     if (parsed?.type === 'course-list' && parsed.version === 1) { importCourseList(parsed); return; }
-    if (![1, 2].includes(parsed.version)) throw new Error('Choose a course tracker JSON backup.');
-    const clients = parsed.version === 2 ? validateClients(parsed.clients) : DEFAULT_CLIENTS.map(client => ({ ...client }));
-    let calendar = parsed.version === 2 ? validateCalendar(parsed.calendar) : structuredClone(DEFAULT_CALENDAR);
-    if (!calendar.length && !parsed.calendarSeedVersion) calendar = structuredClone(DEFAULT_CALENDAR);
-    const courses = validateCourses(parsed.courses, clients);
-    confirmAction('Import ' + clients.length + ' clients and ' + courses.length + ' courses?', 'This replaces the ' + state.clients.length + ' clients and ' + state.courses.length + ' courses currently saved in this browser, including client settings and calendar dates. Export your current records first if you want to keep them.', 'Import Backup', () => {
-      state.courses = courses; state.clients = clients; STUDENTS = state.clients; state.calendar = calendar; state.student = 'all'; state.semester = 'current';
+    const backup = readBackup(parsed, 'Choose a course tracker JSON backup.');
+    const { seededClient, ...data } = applyCourseSeed(backup.clients, backup.courses, backup.courseSeedVersion);
+    confirmAction('Import ' + data.clients.length + ' clients and ' + data.courses.length + ' courses?', 'This replaces the ' + state.clients.length + ' clients and ' + state.courses.length + ' courses currently saved in this browser, including client settings and calendar dates. Export your current records first if you want to keep them.', 'Import Backup', () => {
+      Object.assign(state, data, { calendar: backup.calendar, student: seededClient ?? 'all', semester: seededClient ? 'all' : 'current' });
+      STUDENTS = state.clients;
       state.selected.clear();
       clearFilters(); saveAndRender();
       toast('Backup imported');
@@ -632,6 +652,10 @@ renderAll();
 if (storageError) {
   $('#save-status').textContent = 'Saved data unavailable — use Import JSON to restore';
   toast(storageError, true);
+} else if (courseSeedError) {
+  toast(courseSeedError, true);
+} else if (courseSeedApplied) {
+  persist();
 }
 
 let lastCalendarDay = todayISO();

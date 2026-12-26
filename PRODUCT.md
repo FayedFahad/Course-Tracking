@@ -21,7 +21,7 @@ Client profiles include any combination of the six terms, an optional default ye
 
 Open the dashboard on the current semester and show both sessions. Permit switching to named past or future semesters and All semesters. Determine the current semester using the Asia/Dhaka calendar date. Semester membership requires the matching course year and session. CGPA remains cumulative across graded 3-credit courses.
 
-The initial 36 courses come from the saved tracker: 12 each for ARMOND, STEVE, and MAC, and none for THEO. Unknown course years, grades, statuses, payments, and amounts remain unset. Original records remain visible under All semesters until assigned a year.
+The tracker starts with 36 reference courses and Renee’s 18 courses. Existing browsers add Renee’s list once and retain saved course details. The course dialog shows the course name and instructor. Unknown course years, grades, statuses, payments, and amounts remain unset. Records without a year appear under All semesters.
 
 The official supplied UMPI YourPace 2026–2027 PDF establishes six sessions:
 - Fall-1: August 31–October 23, 2026.

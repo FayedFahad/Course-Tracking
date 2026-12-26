@@ -28,9 +28,9 @@ Client setup includes Bachelor’s or Master’s degree level, any combination o
 
 Select a client’s tab to see their settings and the **Edit Client** and **Delete Client** actions. Renaming a client updates their course ownership. Deleting a client also removes their courses after a confirmation showing the count; **Undo** is available in the notification for 12 seconds. Deleting the final client leaves an empty tracker ready for a new client.
 
-The initial 36 course records come from your supplied tracker: 12 each for ARMOND, STEVE, and MAC, and none for THEO. Original blank grades, payment fields, and amounts remain blank.
+The tracker starts with 36 reference courses and Renee’s 18 courses. When an existing browser first loads this release, it adds Renee’s list to her profile and fills in missing details on matching courses. Click a course code to see the course name and instructor in **Course Details**.
 
-The original records did not include a year. They appear under **All semesters** until you edit them to assign the appropriate year and session. Years are not guessed from the new academic calendar.
+The supplied records have no year and appear under **All semesters** until you assign a year and session.
 
 ## Semester dashboard
 

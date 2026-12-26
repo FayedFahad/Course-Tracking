@@ -148,6 +148,46 @@ export function initialCourses() {
   })));
 }
 
+export const COURSE_SEED_VERSION = 1;
+const RENEE_CLIENT = { name: 'Renee', color: 'indigo' };
+const RENEE_COURSES = [
+  ['BUS 321', 'Human Resource Management', 'Jono A Anzalone'],
+  ['BUS 240', 'Change Management', 'Jono A Anzalone'],
+  ['BUS 260', 'Leadership', 'Brian Richards'],
+  ['BUS 335', 'Organizational Behavior', 'Dakota H Koch'],
+  ['BUS 469', 'Leadership Communication Strategies', 'Robert Wojcik'],
+  ['BUS 441', 'Business Innovations'],
+  ['BUS 442', 'Corporate Social Responsibility'],
+  ['BUS 203', 'Introduction to Artificial Intelligence', 'Rob Shah'],
+  ['BIO 203', 'Human Health, Immunity, and the Microbiome', 'Larry Feinstein'],
+  ['ART 231', 'Introduction to Digital Arts', 'Hannah Judson'],
+  ['BUS 330', 'Marketing Management', 'Robert Wojcik'],
+  ['HTY 370', 'Topics in Non-Western History', 'Patrick Callaway'],
+  ['BUS 415', 'Operations Management', 'Jono A Anzalone'],
+  ['PSY 311', 'Research Methods I', 'Kathryn A Wrigley'],
+  ['POS 335', 'Modern Political Thought', 'Stephen Arnold Borrelli'],
+  ['POS 343', 'Marxism', 'CHRISTOPHER Lynn HINSON'],
+  ['POS 301', 'European Governments and the European Union', 'CHRISTOPHER Lynn HINSON'],
+  ['HTY 489', 'Special Topics in History', 'Patrick Callaway']
+].map(([course, title, instructor = '']) => ({
+  id: 'renee-' + course.toLowerCase().replace(' ', '-'),
+  course, title, instructor, student: RENEE_CLIENT.name, credits: 3, year: null,
+  term: '', status: '', grade: '', paymentStatus: '', paymentAmount: null, paidToFahad: ''
+}));
+
+export function applyCourseSeed(clients, courses, courseSeedVersion = 0) {
+  if (Number.isInteger(courseSeedVersion) && courseSeedVersion >= COURSE_SEED_VERSION) {
+    return { clients, courses, courseSeedVersion, seededClient: null };
+  }
+  const result = importClientCourses(clients, courses, { client: RENEE_CLIENT, courses: RENEE_COURSES });
+  return {
+    clients: result.clients,
+    courses: result.courses,
+    courseSeedVersion: COURSE_SEED_VERSION,
+    seededClient: result.added || result.updated ? result.client.name : null
+  };
+}
+
 export function metrics(courses) {
   const graded = courses.filter(course => GRADES.some(grade => grade.letter === course.grade));
   const gradeHundredths = graded.reduce((sum, course) => sum + Math.round(GRADES.find(grade => grade.letter === course.grade).value * 100), 0);
@@ -214,9 +254,10 @@ export function validateCourses(input, clients = DEFAULT_CLIENTS) {
 export function importClientCourses(clients, courses, list) {
   const [importedClient] = validateClients([list.client]);
   const client = clients.find(item => item.name.toLowerCase() === importedClient.name.toLowerCase()) ?? importedClient;
-  const updatedClients = clients.includes(client) ? clients : [...clients, client];
+  const updatedClients = clients.includes(client) ? clients : validateClients([...clients, client]);
   const incoming = validateCourses(list.courses, [client]);
   const updatedCourses = validateCourses(courses, updatedClients);
+  const existingIds = new Set(updatedCourses.map(course => course.id));
 
   const normalizeCode = code => code.replace(/\s+/g, '').toLowerCase();
   let added = 0, updated = 0, skipped = 0;
@@ -227,7 +268,7 @@ export function importClientCourses(clients, courses, list) {
       (course.year === null || existing.year === course.year) &&
       (!course.term || existing.term === course.term)
     );
-    if (!matching.length) {
+    if (!matching.length && !existingIds.has(course.id)) {
       updatedCourses.push(course);
       added++;
     } else if (matching.length === 1 && (

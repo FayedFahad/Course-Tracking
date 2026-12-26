@@ -101,7 +101,7 @@
     <footer class="page-footer">
       <span id="save-status"><span class="save-dot"></span>Changes saved in this browser</span>
       <div class="backup-actions">
-        <button class="text-button" id="import-button"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Import backup</button>
+        <button class="text-button" id="import-button"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Import JSON</button>
         <button class="text-button" id="export-button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Export backup</button>
         <input type="file" id="import-file" accept="application/json,.json" hidden>
       </div>
@@ -138,6 +138,8 @@
       <div class="form-grid">
         <label>Course ID <span class="required">*</span><input name="course" id="course-code" placeholder="e.g. OLS 500" required maxlength="60" autocomplete="off"></label>
         <label>Client <span class="required">*</span><select name="student" id="course-student" required></select></label>
+        <label>Course name<input name="title" maxlength="160" placeholder="Not set"></label>
+        <label>Instructor name<input name="instructor" maxlength="120" placeholder="Not set"></label>
         <label>Term<select name="term" id="course-term"></select></label>
         <label>Year<input name="year" id="course-year" type="number" min="2000" max="2100" step="1" placeholder="Not set"></label>
         <label>Status<select name="status" id="course-status"></select></label>

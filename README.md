@@ -52,7 +52,7 @@ Start dates are **Courses Begin**; end dates are **Last Day to Submit Finals**. 
 
 Changes are saved in localStorage in the current browser on the current website. There is no server database, login, or device synchronization.
 
-Export a JSON backup before clearing browser data, and to move records from localhost to your Vercel URL or another device. Importing replaces the records, clients, and calendar in the current browser after confirmation. Older version 1 backups are supported.
+Export a JSON backup before clearing browser data, and to move records from localhost to your Vercel URL or another device. **Import JSON** replaces the records, clients, and calendar when you select a full backup and confirm. Older version 1 backups are supported. A course-list JSON file adds courses to its client and fills in missing course details.
 
 Unknown amounts stay blank. Payment totals sum entered amounts. Fully settled totals include Paid and Paid in advance. Partial payments retain their label but are excluded from the fully settled total because this version does not record a separate partial amount.
 

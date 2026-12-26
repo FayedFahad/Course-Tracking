@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DEFAULT_CLIENTS, DEFAULT_CALENDAR, coursesForSemester, DEFAULT_FILTERS, initialCourses, metrics, filterCourses, validateClients, validateCourses, validateCalendar, currentSemester, TERMS, DEGREES, courseDefaultsForClient, removeClientData, restoreClientData } from '../model.js';
+import { DEFAULT_CLIENTS, DEFAULT_CALENDAR, coursesForSemester, DEFAULT_FILTERS, initialCourses, metrics, filterCourses, validateClients, validateCourses, validateCalendar, currentSemester, TERMS, DEGREES, courseDefaultsForClient, removeClientData, restoreClientData, importClientCourses } from '../model.js';
 
 const course = overrides => ({ ...initialCourses()[0], ...overrides });
 const sampleCalendar = () => [{
@@ -35,6 +35,47 @@ test('legacy term names migrate without guessing their year', () => {
   const [result] = validateCourses([course({ term: 'Spring 1', year: undefined })]);
   assert.equal(result.term, 'Spring-1');
   assert.equal(result.year, null);
+});
+
+test('course details survive validation, while older backups open with blank details', () => {
+  const { title, instructor, ...legacy } = course({});
+  assert.deepEqual(validateCourses([legacy]), [course({})]);
+  const record = course({ title: 'Course Name', instructor: 'Instructor Name' });
+  assert.deepEqual(validateCourses(JSON.parse(JSON.stringify([record]))), [record]);
+  assert.deepEqual(filterCourses([record], { search: 'Course Name' }), [record]);
+  assert.throws(() => validateCourses([course({ instructor: 12 })]), /Instructor names/);
+});
+
+test('importing a course list adds new records and fills only missing details on existing courses', () => {
+  const [client] = validateClients([{ name: 'Existing', color: 'purple', rate: 120 }]);
+  const records = [
+    course({ student: client.name, course: 'BUS 320', id: 'saved-320', instructor: 'Saved Instructor', year: 2027, term: 'Spring-1', grade: 'A', paymentAmount: 120 }),
+    course({ student: client.name, course: 'BUS 340', id: 'old-340', year: 2026 }),
+    course({ student: client.name, course: 'BUS 340', id: 'new-340', year: 2027 })
+  ];
+  const list = {
+    client: { name: 'existing', color: 'teal' },
+    courses: [
+      course({ student: 'existing', course: 'bus320', id: 'import-320', title: 'Course 320', instructor: 'Other Instructor', term: '' }),
+      course({ student: 'existing', course: 'BUS 330', id: 'import-330', instructor: 'New Instructor', term: '' }),
+      course({ student: 'existing', course: 'BUS 340', id: 'import-340', instructor: 'Unknown Session', term: '' })
+    ]
+  };
+  const imported = importClientCourses([client], records, list);
+  assert.deepEqual(imported.clients, [client]);
+  assert.deepEqual(imported.courses, [
+    { ...records[0], title: 'Course 320' },
+    records[1],
+    records[2],
+    { ...list.courses[1], student: 'Existing' }
+  ]);
+  assert.equal(imported.added, 1);
+  assert.equal(imported.updated, 1);
+  assert.equal(imported.skipped, 1);
+  assert.equal(records[0].title, '');
+  const repeated = importClientCourses(imported.clients, imported.courses, list);
+  assert.deepEqual(repeated.courses, imported.courses);
+  assert.equal(repeated.added + repeated.updated, 0);
 });
 
 test('CGPA rounds half values correctly instead of losing a hundredth', () => {

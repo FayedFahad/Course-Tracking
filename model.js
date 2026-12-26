@@ -142,7 +142,7 @@ export function initialCourses() {
   const bus = ['BUS 501', 'BUS 502', 'BUS 503', 'BUS 504', 'BUS 505', 'BUS 506', 'BUS 691', 'BUS 692', 'BUS 693', 'BUS 694', 'BUS 695', 'BUS 696'];
   return DEFAULT_CLIENTS.flatMap(({ name }) => (name === 'THEO' ? [] : name === 'MAC' ? bus : ols).map((course, index) => ({
     id: name.toLowerCase() + '-' + course.toLowerCase().replace(' ', '-'),
-    course, student: name, credits: 3, year: null,
+    course, title: '', instructor: '', student: name, credits: 3, year: null,
     term: index === 1 ? 'Spring-1' : index === 2 ? 'Spring-2' : '',
     status: '', grade: '', paymentStatus: '', paymentAmount: null, paidToFahad: ''
   })));
@@ -172,7 +172,7 @@ export function filterCourses(courses, inputFilters = DEFAULT_FILTERS, student =
   const query = String(filters.search ?? '').trim().toLowerCase();
   return courses.filter(course => {
     if (student !== 'all' && course.student !== student) return false;
-    if (query && !(course.course + ' ' + course.student).toLowerCase().includes(query)) return false;
+    if (query && ![course.course, course.title, course.student].join(' ').toLowerCase().includes(query)) return false;
     if (filters.year !== 'all' && (filters.year === 'unset' ? course.year != null : String(course.year) !== String(filters.year))) return false;
     return ['term', 'status', 'grade', 'paymentStatus', 'paidToFahad'].every(field => {
       const value = field === 'term' ? normalizeTerm(filters[field]) : filters[field];
@@ -192,6 +192,10 @@ export function validateCourses(input, clients = DEFAULT_CLIENTS) {
     ids.add(raw.id);
     const course = typeof raw.course === 'string' ? raw.course.trim() : '';
     if (!course || course.length > 60) throw new Error('Course IDs must be between 1 and 60 characters.');
+    const title = raw.title ?? '';
+    const instructor = raw.instructor ?? '';
+    if (typeof title !== 'string' || title.trim().length > 160) throw new Error('Course names must be 160 characters or fewer.');
+    if (typeof instructor !== 'string' || instructor.trim().length > 120) throw new Error('Instructor names must be 120 characters or fewer.');
     const student = typeof raw.student === 'string' ? clientNames.get(raw.student.trim().toLowerCase()) : undefined;
     if (!student) throw new Error('A course has an unknown client. Add the client before importing their courses.');
     const term = normalizeTerm(raw.term);
@@ -203,8 +207,40 @@ export function validateCourses(input, clients = DEFAULT_CLIENTS) {
     if (year !== null && !validYear(year)) throw new Error('Course years must be whole numbers between 2000 and 2100, or left unset.');
     if (raw.paymentAmount !== null && (typeof raw.paymentAmount !== 'number' || !Number.isFinite(raw.paymentAmount) || raw.paymentAmount < 0 || raw.paymentAmount > 100000000)) throw new Error('Payment amounts must be between 0 and 100,000,000.');
     if (raw.credits !== undefined && raw.credits !== 3) throw new Error('This tracker supports 3-credit degree courses.');
-    return { id: raw.id, course, student, credits: 3, term, year, status: raw.status, grade: raw.grade, paymentStatus: raw.paymentStatus, paymentAmount: raw.paymentAmount === null ? null : cents(raw.paymentAmount) / 100, paidToFahad: raw.paidToFahad };
+    return { id: raw.id, course, title: title.trim(), instructor: instructor.trim(), student, credits: 3, term, year, status: raw.status, grade: raw.grade, paymentStatus: raw.paymentStatus, paymentAmount: raw.paymentAmount === null ? null : cents(raw.paymentAmount) / 100, paidToFahad: raw.paidToFahad };
   });
+}
+
+export function importClientCourses(clients, courses, list) {
+  const [importedClient] = validateClients([list.client]);
+  const client = clients.find(item => item.name.toLowerCase() === importedClient.name.toLowerCase()) ?? importedClient;
+  const updatedClients = clients.includes(client) ? clients : [...clients, client];
+  const incoming = validateCourses(list.courses, [client]);
+  const updatedCourses = validateCourses(courses, updatedClients);
+
+  const normalizeCode = code => code.replace(/\s+/g, '').toLowerCase();
+  let added = 0, updated = 0, skipped = 0;
+  for (const course of incoming) {
+    const matching = updatedCourses.filter(existing =>
+      existing.student === client.name &&
+      normalizeCode(existing.course) === normalizeCode(course.course) &&
+      (course.year === null || existing.year === course.year) &&
+      (!course.term || existing.term === course.term)
+    );
+    if (!matching.length) {
+      updatedCourses.push(course);
+      added++;
+    } else if (matching.length === 1 && (
+      (!matching[0].title && course.title) || (!matching[0].instructor && course.instructor)
+    )) {
+      matching[0].title ||= course.title;
+      matching[0].instructor ||= course.instructor;
+      updated++;
+    } else {
+      skipped++;
+    }
+  }
+  return { clients: updatedClients, courses: validateCourses(updatedCourses, updatedClients), client, added, updated, skipped };
 }
 
 function validDate(value) {

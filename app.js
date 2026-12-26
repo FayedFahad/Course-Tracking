@@ -1,4 +1,4 @@
-import { DEFAULT_CLIENTS, DEFAULT_CALENDAR, COLORS, GRADES, TERMS, STATUSES, PAYMENTS, FAHAD, DEFAULT_FILTERS, initialCourses, metrics, filterCourses, validateCourses, validateClients, validateCalendar, currentSemester, coursesForSemester, courseDefaultsForClient, removeClientData, restoreClientData } from './model.js';
+import { DEFAULT_CLIENTS, DEFAULT_CALENDAR, COLORS, GRADES, TERMS, STATUSES, PAYMENTS, FAHAD, DEFAULT_FILTERS, initialCourses, metrics, filterCourses, validateCourses, validateClients, validateCalendar, currentSemester, coursesForSemester, courseDefaultsForClient, removeClientData, restoreClientData, importClientCourses } from './model.js';
 
 const $ = selector => document.querySelector(selector);
 const STORAGE_KEY = 'course-status-payments:v1';
@@ -226,13 +226,13 @@ function openCourse(id = null) {
 
   const course = id ? state.courses.find(item => item.id === id) : null;
   if (course) {
-    for (const field of ['course', 'student', 'term', 'status', 'grade', 'paymentStatus', 'paymentAmount', 'paidToFahad', 'year']) form.elements.namedItem(field).value = course[field] ?? '';
+    for (const field of ['course', 'title', 'instructor', 'student', 'term', 'status', 'grade', 'paymentStatus', 'paymentAmount', 'paidToFahad', 'year']) form.elements.namedItem(field).value = course[field] ?? '';
   } else {
     if (state.student !== 'all') form.elements.namedItem('student').value = state.student;
     applyCourseClientDefaults(false);
   }
   updateCourseRateHint();
-  $('#course-dialog-title').textContent = course ? 'Edit Course' : 'Add Course';
+  $('#course-dialog-title').textContent = course ? 'Course Details' : 'Add Course';
   $('#course-submit').textContent = course ? 'Save Changes' : 'Add Course';
   $('#course-dialog').showModal();
   $('#course-code').focus();
@@ -407,6 +407,23 @@ $('#export-button').addEventListener('click', () => {
   toast('Backup exported');
 });
 $('#import-button').addEventListener('click', () => $('#import-file').click());
+function importCourseList(list) {
+  const { client, added, updated, skipped } = importClientCourses(state.clients, state.courses, list);
+  if (!added && !updated) { toast('No changes to courses for ' + client.name + '.'); return; }
+  const summary = added + ' new, ' + updated + ' with details filled in, ' + skipped + ' skipped.';
+  confirmAction('Import courses for ' + client.name + '?', summary, 'Import Courses', () => {
+    try {
+      const result = importClientCourses(state.clients, state.courses, list);
+      state.clients = result.clients; STUDENTS = state.clients; state.courses = result.courses;
+      state.student = result.client.name; state.semester = 'all';
+      clearFilters();
+      if (saveAndRender()) toast('Imported courses for ' + result.client.name);
+    } catch (error) {
+      toast(error.message, true);
+    }
+  });
+}
+
 $('#import-file').addEventListener('change', async event => {
   const file = event.target.files[0];
   event.target.value = '';
@@ -414,6 +431,7 @@ $('#import-file').addEventListener('change', async event => {
   try {
     if (file.size > 5 * 1024 * 1024) throw new Error('Choose a backup smaller than 5 MB.');
     const parsed = JSON.parse(await file.text());
+    if (parsed?.type === 'course-list' && parsed.version === 1) { importCourseList(parsed); return; }
     if (![1, 2].includes(parsed.version)) throw new Error('Choose a course tracker JSON backup.');
     const clients = parsed.version === 2 ? validateClients(parsed.clients) : DEFAULT_CLIENTS.map(client => ({ ...client }));
     let calendar = parsed.version === 2 ? validateCalendar(parsed.calendar) : structuredClone(DEFAULT_CALENDAR);
@@ -612,7 +630,7 @@ $('#calendar-form').addEventListener('submit', event => {
 populateControls();
 renderAll();
 if (storageError) {
-  $('#save-status').textContent = 'Saved data unavailable — use Import backup to restore';
+  $('#save-status').textContent = 'Saved data unavailable — use Import JSON to restore';
   toast(storageError, true);
 }
 

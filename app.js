@@ -2,6 +2,7 @@ import { DEFAULT_CLIENTS, DEFAULT_CALENDAR, COLORS, GRADES, TERMS, STATUSES, PAY
 
 const $ = selector => document.querySelector(selector);
 const STORAGE_KEY = 'course-status-payments:v1';
+const VIEW_STORAGE_KEY = 'course-status-payments:view';
 const state = { clients: DEFAULT_CLIENTS.map(client => ({ ...client })), calendar: structuredClone(DEFAULT_CALENDAR), semester: 'current', courses: initialCourses(), courseSeedVersion: 0, student: 'all', filters: { ...DEFAULT_FILTERS }, view: 'table', selected: new Set(), editing: null, editingClient: null, courseEditedFields: new Set(), storageFailed: false };
 let STUDENTS = state.clients;
 const todayISO = () => { const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()); const get = key => parts.find(part => part.type === key).value; return get('year') + '-' + get('month') + '-' + get('day'); };
@@ -84,6 +85,39 @@ function persist() {
 function scopedCourses() {
   return state.courses.filter(course => state.student === 'all' || course.student === state.student);
 }
+
+function validSemesterSelection(value) {
+  return value === 'current' || value === 'all' || state.calendar.some(semester => semester.id === value);
+}
+
+function defaultSemesterSelection() {
+  const courses = scopedCourses();
+  const semester = activeSemester();
+  return courses.length && (!semester || !coursesForSemester(courses, semester).length) ? 'all' : 'current';
+}
+
+function restoreDashboardView() {
+  let savedView;
+  try {
+    savedView = JSON.parse(localStorage.getItem(VIEW_STORAGE_KEY));
+  } catch {
+    // Course data can still load if view preferences are unavailable.
+  }
+  if (savedView?.student === 'all' || state.clients.some(client => client.name === savedView?.student)) {
+    state.student = savedView.student;
+  }
+  state.semester = validSemesterSelection(savedView?.semester) ? savedView.semester : defaultSemesterSelection();
+}
+
+function saveDashboardView() {
+  try {
+    const { student, semester } = state;
+    localStorage.setItem(VIEW_STORAGE_KEY, JSON.stringify({ student, semester }));
+  } catch {
+    // View preferences are optional when browser storage is unavailable.
+  }
+}
+
 function visibleCourses() { return filterCourses(semesterScope(state.courses), state.filters, state.student); }
 
 function options(list, current = '', placeholder = 'Not set') {
@@ -181,9 +215,14 @@ function renderCards(courses) {
 
 function renderResults() {
   const courses = visibleCourses();
-  $('#result-count').textContent = 'Showing ' + courses.length + ' of ' + semesterScope(scopedCourses()).length;
+  const allClientCourses = scopedCourses();
+  const semesterCount = semesterScope(allClientCourses).length;
+  $('#result-count').textContent = 'Showing ' + courses.length + ' of ' + semesterCount;
   $('#clear-filters').hidden = Object.keys(DEFAULT_FILTERS).every(field => state.filters[field] === DEFAULT_FILTERS[field]);
-  if (!courses.length) {
+  if (!semesterCount && allClientCourses.length) {
+    const count = allClientCourses.length;
+    $('#course-results').innerHTML = '<div class="empty-state">' + icon('book') + '<h2>No courses in this semester</h2><p>' + count + (count === 1 ? ' saved course is' : ' saved courses are') + ' available under All semesters.</p><button class="button button-primary" data-action="show-all-semesters">Show all semesters</button></div>';
+  } else if (!courses.length) {
     const hasFilters = !$('#clear-filters').hidden;
     $('#course-results').innerHTML = !state.clients.length ? '<div class="empty-state">' + icon('user') + '<h2>Add your first client</h2><p>Choose their degree, term, year, and course rate, then start adding courses.</p><button class="button button-primary" data-action="add-client">Add Client</button></div>' : '<div class="empty-state">' + icon(hasFilters ? 'search' : 'book') + '<h2>' + (hasFilters ? 'No matching courses' : state.student === 'all' ? state.semester === 'all' ? 'Your tracker starts here' : 'No courses in this semester yet' : 'No courses for ' + esc(state.student) + ' in this semester') + '</h2><p>' + (hasFilters ? 'Try a different search or clear your filters.' : state.semester === 'all' ? 'Add a course to start tracking progress, grades, and payments.' : 'Add a course here, or select All semesters to see every record.') + '</p><button class="button button-primary" data-action="' + (hasFilters ? 'clear-filters' : 'add-course') + '">' + (hasFilters ? 'Clear filters' : 'Add Course') + '</button></div>';
   } else if (state.view === 'cards') {
@@ -216,7 +255,7 @@ function renderClientOverview() {
   panel.innerHTML = '<div class="client-overview-heading"><div><h2>' + esc(client.name) + '</h2><p>' + count + ' course' + (count === 1 ? '' : 's') + ' across all semesters</p></div><div class="client-overview-actions"><button class="button button-outline" data-action="edit-client">' + icon('edit') + 'Edit Client</button><button class="button button-danger" data-action="delete-client">' + icon('trash') + 'Delete Client</button></div></div><dl class="client-settings"><div><dt>Degree level</dt><dd>' + degree + '</dd></div><div><dt>Terms</dt><dd>' + esc(client.terms.join(', ') || 'Not set') + '</dd></div><div><dt>Default year</dt><dd>' + (client.year ?? 'Not set') + '</dd></div><div><dt>Rate per course</dt><dd>' + (client.rate == null ? 'Not set' : currency(client.rate)) + '</dd></div></dl>';
 }
 function renderAll() { renderSemester(); renderTabs(); renderClientOverview(); renderSummary(); renderTermTabs(); renderYearOptions(); renderResults(); }
-function saveAndRender() { const saved = persist(); renderAll(); return saved; }
+function saveAndRender() { const saved = persist(); renderAll(); saveDashboardView(); return saved; }
 
 function populateControls() {
   for (const [id, values, label] of [
@@ -302,6 +341,13 @@ function clearFilters() {
   renderResults();
 }
 
+function changeSemester(selection) {
+  state.semester = selection;
+  clearFilters();
+  renderAll();
+  saveDashboardView();
+}
+
 document.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
@@ -310,6 +356,7 @@ document.addEventListener('click', event => {
     state.student = button.dataset.student;
     state.selected.clear();
     renderAll();
+    saveDashboardView();
   }
   if (button.dataset.term) {
     state.filters.term = button.dataset.term;
@@ -328,6 +375,10 @@ document.addEventListener('click', event => {
   if (button.dataset.action === 'edit-client') openClient(state.student);
   if (button.dataset.action === 'delete-client') deleteClient(state.student);
   if (button.dataset.action === 'calendar') openCalendar();
+  if (button.dataset.action === 'show-all-semesters') {
+    changeSemester('all');
+    $('#course-results').focus();
+  }
   if (button.dataset.calendarEdit) editCalendar(button.dataset.calendarEdit);
   if (button.dataset.calendarDelete) deleteCalendar(button.dataset.calendarDelete);
   if (button.dataset.action === 'clear-filters' || button.id === 'clear-filters') clearFilters();
@@ -493,7 +544,7 @@ function formatDate(iso) {
 }
 
 function renderSemester() {
-  if (!['current', 'all'].includes(state.semester) && !state.calendar.some(item => item.id === state.semester)) state.semester = 'current';
+  if (!validSemesterSelection(state.semester)) state.semester = defaultSemesterSelection();
   const active = activeSemester();
   const semester = selectedSemester();
   $('#semester-selector').innerHTML = '<option value="current">Current' + (active ? ': ' + active.name + ' ' + active.year : ' semester') + '</option><option value="all">All semesters</option>' + state.calendar.map(item => '<option value="' + item.id + '">' + item.name + ' ' + item.year + '</option>').join('');
@@ -647,6 +698,7 @@ $('#calendar-form').addEventListener('submit', event => {
   }
 });
 
+if (state.semester !== 'all') restoreDashboardView();
 populateControls();
 renderAll();
 if (storageError) {
@@ -656,6 +708,7 @@ if (storageError) {
   toast(courseSeedError, true);
 } else if (courseSeedApplied) {
   persist();
+  saveDashboardView();
 }
 
 let lastCalendarDay = todayISO();
@@ -665,7 +718,4 @@ function refreshCalendarDay() {
 }
 setInterval(refreshCalendarDay, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshCalendarDay(); });
-$('#semester-selector').addEventListener('change', event => {
-  state.semester = event.target.value;
-  clearFilters(); renderAll();
-});
+$('#semester-selector').addEventListener('change', event => changeSemester(event.target.value));

@@ -34,7 +34,7 @@ The supplied records have no year and appear under **All semesters** until you a
 
 ## Semester dashboard
 
-The selector opens on **Current** and automatically identifies the semester using the Asia/Dhaka date. Choose a named semester to view its courses and both sessions, or **All semesters** to view every course, including records with unknown years.
+The dashboard remembers the selected client and semester in this browser. On a first visit, it opens **Current** when that view has courses and **All semesters** when saved courses are outside the current semester. **Current** uses the Asia/Dhaka date. Choose a named semester to view its courses and both sessions, or **All semesters** to include records with unknown years.
 
 Totals, completion, progress, payments, client counts, and course results follow the selected semester. Client CGPA remains cumulative across all graded degree courses. Each course is 3 credits; the five-grade scale matches your reference.
 

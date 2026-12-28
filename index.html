@@ -192,7 +192,20 @@
 
           <div id="bulk-toolbar" class="bulk-toolbar" hidden>
             <strong id="selection-count"></strong>
-            <label>Set status <select id="bulk-status"></select></label>
+            <label>Set
+              <select id="bulk-field" aria-label="Field to update">
+                <option value="status">Status</option>
+                <option value="term">Term</option>
+                <option value="year">Year</option>
+                <option value="grade">Grade</option>
+                <option value="paymentStatus">Payment</option>
+                <option value="paymentAmount">Amount ($)</option>
+                <option value="paidToFahad">To Fahad</option>
+                <option value="degree">Degree</option>
+              </select>
+            </label>
+            <select id="bulk-value" aria-label="New value"></select>
+            <input id="bulk-number" type="number" aria-label="New numeric value" hidden />
             <button id="apply-bulk" class="button button-outline button-small">Apply</button>
             <button id="delete-bulk" class="button button-danger button-small">Delete selected</button>
             <button id="clear-selection" class="text-button">Cancel</button>

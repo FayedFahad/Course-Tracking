@@ -1243,9 +1243,13 @@ input[type='checkbox'] {
   align-items: center;
   gap: 8px;
 }
-.bulk-toolbar select {
+.bulk-toolbar select,
+.bulk-toolbar input {
   min-height: 36px;
   color: var(--ink);
+}
+.bulk-toolbar input {
+  width: 120px;
 }
 .bulk-toolbar .button-outline {
   background: var(--surface);

@@ -466,10 +466,43 @@ function populateControls() {
     ['course-payment', PAYMENTS],
     ['course-fahad', FAHAD],
     ['course-degree', DEGREES],
-    ['bulk-status', STATUSES],
   ])
     $('#' + id).innerHTML = options(values);
+  syncBulkControl();
   $('#grade-rows').innerHTML = gradeRows();
+}
+function syncBulkControl() {
+  const field = $('#bulk-field').value;
+  const select = $('#bulk-value');
+  const num = $('#bulk-number');
+  if (field === 'year' || field === 'paymentAmount') {
+    select.hidden = true;
+    num.hidden = false;
+    num.value = '';
+    if (field === 'year') {
+      num.min = '2000';
+      num.max = '2100';
+      num.step = '1';
+      num.placeholder = 'e.g. 2027';
+    } else {
+      num.min = '0';
+      num.max = '100000000';
+      num.step = '0.01';
+      num.placeholder = 'e.g. 130';
+    }
+  } else {
+    num.hidden = true;
+    select.hidden = false;
+    const list = {
+      status: STATUSES,
+      term: COURSE_TERMS,
+      grade: GRADE_LETTERS,
+      paymentStatus: PAYMENTS,
+      paidToFahad: FAHAD,
+      degree: DEGREES,
+    }[field];
+    select.innerHTML = options(list);
+  }
 }
 function populateClientOptions() {
   const select = $('#course-student');
@@ -1045,10 +1078,32 @@ $('#clear-selection').addEventListener('click', () => {
   state.selected.clear();
   renderResults();
 });
+$('#bulk-field').addEventListener('change', syncBulkControl);
 $('#apply-bulk').addEventListener('click', () => {
-  const value = $('#bulk-status').value;
+  const field = $('#bulk-field').value;
+  let value;
+  if (field === 'year' || field === 'paymentAmount') {
+    const input = $('#bulk-number');
+    if (input.value !== '' && !input.validity.valid) {
+      input.reportValidity();
+      return;
+    }
+    value =
+      input.value === ''
+        ? null
+        : field === 'year'
+          ? Number(input.value)
+          : Math.round(Number(input.value) * 100) / 100;
+  } else {
+    value = $('#bulk-value').value;
+  }
   state.courses.forEach((course) => {
-    if (state.selected.has(course.id)) Object.assign(course, withStatusHistory(course, { ...course, status: value }));
+    if (!state.selected.has(course.id)) return;
+    if (field === 'status') Object.assign(course, withStatusHistory(course, { ...course, status: value }));
+    else if (field === 'degree') {
+      if (value) course.degree = value;
+      else delete course.degree;
+    } else course[field] = value;
   });
   const count = state.selected.size;
   state.selected.clear();

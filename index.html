@@ -306,12 +306,12 @@
           </button>
         </div>
         <div class="form-grid">
-          <label>Course ID <span class="required">*</span>
-            <input name="course" id="course-code" placeholder="e.g. OLS 500" required maxlength="60" autocomplete="off" />
+          <label><span class="label-text">Course ID <span class="required">*</span></span>
+            <input type="text" name="course" id="course-code" placeholder="e.g. OLS 500" required maxlength="60" autocomplete="off" />
           </label>
-          <label>Client <span class="required">*</span><select name="student" id="course-student" required></select></label>
-          <label>Course name<input name="title" maxlength="160" placeholder="Not set" /></label>
-          <label>Instructor<input name="instructor" maxlength="120" placeholder="Not set" /></label>
+          <label><span class="label-text">Client <span class="required">*</span></span><select name="student" id="course-student" required></select></label>
+          <label>Course name<input type="text" name="title" maxlength="160" placeholder="Not set" /></label>
+          <label>Instructor<input type="text" name="instructor" maxlength="120" placeholder="Not set" /></label>
           <label>Term<select name="term" id="course-term"></select></label>
           <label>Year<input name="year" id="course-year" type="number" min="2000" max="2100" step="1" placeholder="Not set" /></label>
           <label>Status<select name="status" id="course-status"></select></label>
@@ -346,8 +346,8 @@
           </button>
         </div>
         <div class="form-grid">
-          <label class="full-width">Client name <span class="required">*</span>
-            <input id="client-name" name="name" required maxlength="60" placeholder="Enter client name" autocomplete="off" />
+          <label class="full-width"><span class="label-text">Client name <span class="required">*</span></span>
+            <input type="text" id="client-name" name="name" required maxlength="60" placeholder="Enter client name" autocomplete="off" />
           </label>
         </div>
         <fieldset class="client-degrees-section">

@@ -30,6 +30,7 @@
   --warm: #a75104;
   --warm-soft: #fdf0de;
   --danger: #b8322a;
+  --danger-ink: #ffffff;
   --danger-soft: #fdeceb;
   --blue: #2159b8;
   --blue-soft: #e8f0fd;
@@ -61,6 +62,7 @@
   --warm: #f3ab55;
   --warm-soft: #392915;
   --danger: #ff8278;
+  --danger-ink: #1e0a09;
   --danger-soft: #3c1e1c;
   --blue: #86b4ff;
   --blue-soft: #1a2a45;
@@ -221,7 +223,7 @@ select {
 }
 .button-danger {
   background: var(--danger);
-  color: #fff;
+  color: var(--danger-ink);
 }
 .button-danger:hover {
   background: color-mix(in oklab, var(--danger), #000 14%);
@@ -267,6 +269,7 @@ select {
   background: var(--danger-soft);
   color: var(--danger);
 }
+input:not([type]),
 input[type='text'],
 input[type='search'],
 input[type='email'],
@@ -283,7 +286,8 @@ select {
 select {
   -webkit-appearance: none;
   appearance: none;
-  padding-right: 34px;
+  padding: 6px 34px 6px 12px;
+  line-height: 1.25;
   background: var(--surface) var(--chev) no-repeat right 10px center / 16px;
   white-space: nowrap;
   cursor: pointer;
@@ -297,8 +301,8 @@ select:hover {
   border-color: var(--muted);
 }
 input[type='checkbox'] {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   margin: 0;
   cursor: pointer;
 }
@@ -306,8 +310,8 @@ input[type='checkbox'] {
   position: relative;
   display: flex;
   align-items: center;
-  flex: 1 1 240px;
-  max-width: 340px;
+  flex: 1 1 180px;
+  max-width: 260px;
 }
 .search-control .icon {
   position: absolute;
@@ -479,10 +483,32 @@ input[type='checkbox'] {
     0 2px 8px -2px rgb(15 20 35 / 0.06);
 }
 :root[data-theme='night'] .topbar {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--surface), transparent 6%) 0%,
+    color-mix(in oklab, var(--surface), transparent 12%) 100%
+  );
+  border-color: color-mix(in oklab, #fff, transparent 86%);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.12),
-    inset 0 -1px 0 rgb(0 0 0 / 0.35),
-    0 14px 36px -12px rgb(0 0 0 / 0.55);
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    inset 0 -1px 0 rgb(0 0 0 / 0.4),
+    0 14px 36px -12px rgb(0 0 0 / 0.6);
+}
+:root[data-theme='night'] .main-nav {
+  background: color-mix(in oklab, var(--bg), transparent 35%);
+  border-color: color-mix(in oklab, #fff, transparent 90%);
+}
+:root[data-theme='night'] .main-nav a {
+  color: var(--muted);
+}
+:root[data-theme='night'] .main-nav a[aria-current='page'] {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+:root[data-theme='night'] .theme-toggle {
+  background: color-mix(in oklab, var(--surface-2), transparent 12%);
+  border-color: color-mix(in oklab, #fff, transparent 86%);
+  color: var(--ink);
 }
 .brand {
   display: inline-flex;
@@ -652,11 +678,22 @@ input[type='checkbox'] {
 }
 
 /* ---------- Workspace ---------- */
+.app-shell {
+  max-width: 100%;
+  overflow-x: clip;
+}
 .workspace {
   width: min(1360px, 100%);
+  min-width: 0;
   margin: 0 auto;
   padding: 28px 32px 64px;
   outline: none;
+}
+.workspace > [data-page],
+.course-results {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
 }
 .page-head {
   display: flex;
@@ -727,7 +764,9 @@ input[type='checkbox'] {
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: thin;
-  padding: 2px;
+  padding: 2px 20px 2px 2px;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent);
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent);
 }
 .tab {
   display: inline-flex;
@@ -1041,9 +1080,9 @@ input[type='checkbox'] {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px 18px;
+  gap: 10px 14px;
   margin-bottom: 14px;
-  padding: 14px 16px;
+  padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
@@ -1081,8 +1120,8 @@ input[type='checkbox'] {
 }
 .bulk-toolbar {
   position: sticky;
-  top: 68px;
-  z-index: 5;
+  top: 84px;
+  z-index: 10;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -1103,14 +1142,24 @@ input[type='checkbox'] {
   min-height: 34px;
   color: var(--ink);
 }
+.bulk-toolbar .button-outline {
+  background: var(--surface);
+  border-color: transparent;
+  color: var(--ink);
+}
+.bulk-toolbar .button-outline:hover {
+  background: var(--surface-2);
+}
 .bulk-toolbar .text-button {
   color: var(--surface);
 }
 
 /* ---------- Course table ---------- */
 .table-panel {
+  width: 100%;
   max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
@@ -1973,7 +2022,7 @@ legend {
 }
 .toast.is-error {
   background: var(--danger);
-  color: #fff;
+  color: var(--danger-ink);
 }
 .toast-action {
   color: inherit;
@@ -2028,21 +2077,50 @@ legend {
   .main-nav a {
     flex: 1 0 auto;
     justify-content: center;
+    min-height: 40px;
     padding: 0 10px;
   }
   .client-tabs {
     scrollbar-width: none;
   }
+  .tab {
+    min-height: 42px;
+  }
   .save-status {
     display: none;
   }
-  .theme-toggle {
-    width: 36px;
+  .theme-toggle,
+  .menu summary {
+    width: 42px;
+    height: 42px;
+    min-height: 42px;
     padding: 0;
     justify-content: center;
   }
   .theme-toggle span {
     display: none;
+  }
+  .view-switch button {
+    width: 40px;
+    height: 38px;
+  }
+  .filters .segmented button,
+  .year-tabs button {
+    min-height: 38px;
+  }
+  .field-select {
+    min-height: 40px;
+  }
+  .row-actions .icon-button {
+    width: 40px;
+    height: 40px;
+  }
+  .bulk-toolbar {
+    top: 124px;
+  }
+  .color-swatch {
+    width: 34px;
+    height: 34px;
   }
   .workspace {
     padding: 20px 16px 48px;
@@ -2107,10 +2185,16 @@ legend {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .bar i,
+  .menu-panel,
+  .dialog[open],
+  .toast {
+    animation: none !important;
+  }
   *,
   *::before,
   *::after {
-    animation: none !important;
-    transition: none !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.08s !important;
   }
 }

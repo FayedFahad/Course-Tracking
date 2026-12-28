@@ -20,7 +20,7 @@ await build({
   minify: true,
   legalComments: 'eof',
 });
-for (const name of ['index.html', 'styles.css', 'favicon.svg'])
+for (const name of ['index.html', 'theme.js', 'styles.css', 'favicon.svg'])
   await copyFile(join(root, name), join(output, name));
 for (const [family, font, short] of [
   ['@fontsource-variable/public-sans', 'public-sans-latin-wght-normal.woff2', 'public-sans'],

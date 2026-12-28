@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "node server.mjs",
     "start": "node server.mjs",
-    "check": "node --check app.js && node --check model.js && node --check workspace.js && node --check screens.js && node --check cloud.js && node --check server.mjs && node --check build.mjs",
+    "check": "node --check app.js && node --check theme.js && node --check model.js && node --check workspace.js && node --check screens.js && node --check cloud.js && node --check server.mjs && node --check build.mjs",
     "test": "node --test",
     "build": "node build.mjs"
   },

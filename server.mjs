@@ -15,6 +15,7 @@ const types = {
 const publicFiles = new Set([
   'index.html',
   'styles.css',
+  'theme.js',
   'app.js',
   'favicon.svg',
   'fonts/public-sans.woff2',

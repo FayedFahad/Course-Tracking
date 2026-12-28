@@ -77,24 +77,42 @@ function defaultSemester() {
   const current = list.find((s) => s.sessions[0].start <= today && today <= s.sessions[1].end);
   if (current) return current.id;
   const next = list.find((s) => s.sessions[0].start > today);
-  const previous = list.filter((s) => s.sessions[1].end < today).at(-1);
-  if (next && coursesForSemester(state.courses, next).length) return next.id;
-  if (previous && coursesForSemester(state.courses, previous).length) return previous.id;
-  return next?.id || previous?.id || 'all';
+  return next?.id || list.at(-1)?.id || 'all';
+}
+function defaultTerm(semesterId) {
+  const sem = semesterById(semesterId);
+  if (!sem) return 'all';
+  const today = todayISO();
+  const active = sem.sessions.find((s) => s.start <= today && today <= s.end);
+  const upcoming = sem.sessions.find((s) => s.start > today);
+  return (active || upcoming)?.term || 'all';
 }
 const semesterParam = (id = state.semester) => (id === defaultSemester() ? undefined : id);
 const workingSemester = () =>
   state.semester !== 'all' ? semesterById(state.semester) : currentSemester(state.calendar, todayISO());
 const inSemester = (rows) =>
   state.semester === 'all' ? rows : semesterById(state.semester) ? coursesForSemester(rows, semesterById(state.semester)) : [];
-const scopeRows = () => inSemester(state.courses).filter((c) => state.student === 'all' || c.student === state.student);
+const termScopeRows = (rows) =>
+  state.filters.term === 'all' ? rows : filterCourses(rows, { term: state.filters.term });
+const scopeRows = () =>
+  inSemester(state.courses).filter((c) => state.student === 'all' || c.student === state.student);
 const visibleCourses = () => filterCourses(scopeRows(), state.filters, state.student);
 function tabClients() {
-  const rows = inSemester(state.courses);
+  const sem = semesterById(state.semester);
+  const rows = termScopeRows(inSemester(state.courses));
+  const term = state.filters.term;
   const list =
     state.semester === 'all'
       ? state.clients.filter((c) => !c.archived)
-      : state.clients.filter((c) => rows.some((r) => r.student === c.name));
+      : state.clients.filter(
+          (c) =>
+            rows.some((r) => r.student === c.name) ||
+            (!c.archived &&
+              c.year === sem?.year &&
+              (term !== 'all'
+                ? c.terms.includes(term)
+                : c.terms.some((t) => sem.sessions.some((s) => s.term === t))))
+        );
   const selected = clientByName(state.student);
   if (selected && !list.includes(selected)) list.push(selected);
   return list;
@@ -161,6 +179,7 @@ function route(refresh = false) {
     state.semester = semester === 'all' ? 'all' : semesterById(semester)?.id || defaultSemester();
     resetFilters();
     if (COURSE_TERMS.includes(params.get('term'))) state.filters.term = params.get('term');
+    else if (!params.has('semester')) state.filters.term = defaultTerm(state.semester);
   }
   if (state.student !== 'all' && !clientByName(state.student)) state.student = 'all';
   if (state.semester !== 'all' && !semesterById(state.semester)) state.semester = defaultSemester();
@@ -225,15 +244,16 @@ function renderDashboard() {
       .join('');
   $('#semester-selector').value = state.semester;
 
-  const inScope = inSemester(state.courses);
+  const inScope = termScopeRows(inSemester(state.courses));
   const clients = tabClients();
   const semester = semesterParam();
+  const term = state.filters.term !== 'all' ? state.filters.term : undefined;
   $('#client-tabs').innerHTML =
-    `<a class="tab" href="${esc(dashHref({ semester }))}"${state.student === 'all' ? ' aria-current="page"' : ''}>All courses <span class="count">${inScope.length}</span></a>` +
+    `<a class="tab" href="${esc(dashHref({ semester, term }))}"${state.student === 'all' ? ' aria-current="page"' : ''}>All courses <span class="count">${inScope.length}</span></a>` +
     clients
       .map(
         (c) =>
-          `<a class="tab" href="${esc(dashHref({ client: c.name, semester }))}"${
+          `<a class="tab" href="${esc(dashHref({ client: c.name, semester, term }))}"${
             state.student === c.name ? ' aria-current="page"' : ''
           }><i class="dot ${c.color}" aria-hidden="true"></i>${esc(c.name)} <span class="count">${
             inScope.filter((r) => r.student === c.name).length
@@ -246,12 +266,13 @@ function renderDashboard() {
   $('#client-overview').innerHTML = client
     ? renderClientOverview(client, state.courses.filter((c) => c.student === client.name))
     : '';
+  const semObj = state.semester === 'all' ? null : semesterById(state.semester);
   $('#dashboard-cards').innerHTML = renderCards({
-    rows: scopeRows(),
+    rows: termScopeRows(scopeRows()),
     clients,
     selected: state.student,
     allCourses: state.courses,
-    semester: state.semester === 'all' ? null : semesterById(state.semester),
+    semester: semObj,
     semesterParam: semester,
     calendar: state.calendar,
     today,
@@ -259,6 +280,7 @@ function renderDashboard() {
 
   const rows = scopeRows();
   const present = new Set(rows.map((r) => r.term || 'unset'));
+  if (semObj) semObj.sessions.forEach((s) => present.add(s.term));
   if (state.filters.term !== 'all') present.add(state.filters.term);
   const terms = [...COURSE_TERMS.filter((t) => present.has(t)), ...(present.has('unset') ? ['unset'] : [])];
   $('#term-chips').innerHTML = ['all', ...terms]

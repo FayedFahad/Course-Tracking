@@ -7,11 +7,19 @@
   "scripts": {
     "dev": "node server.mjs",
     "start": "node server.mjs",
-    "check": "node --check app.js && node --check model.js && node --check server.mjs && node --check build.mjs",
+    "check": "node --check app.js && node --check model.js && node --check workspace.js && node --check screens.js && node --check cloud.js && node --check server.mjs && node --check build.mjs",
     "test": "node --test",
     "build": "node build.mjs"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@fontsource-variable/public-sans": "6.0.1",
+    "@fontsource-variable/space-grotesk": "6.0.1",
+    "@supabase/supabase-js": "2.121.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
   }
 }

@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DEFAULT_CLIENTS, DEFAULT_CALENDAR, coursesForSemester, DEFAULT_FILTERS, initialCourses, metrics, filterCourses, validateClients, validateCourses, validateCalendar, currentSemester, TERMS, DEGREES, courseDefaultsForClient, removeClientData, restoreClientData, importClientCourses, applyCourseSeed } from '../model.js';
+import { DEFAULT_CALENDAR, coursesForSemester, DEFAULT_FILTERS, metrics, filterCourses, validateClients, validateCourses as validateInputCourses, validateCalendar, currentSemester, TERMS, DEGREES, courseDefaultsForClient, removeClientData, restoreClientData, importClientCourses } from '../model.js';
 
+const DEFAULT_CLIENTS = validateClients(['Avery', 'Blair', 'Casey', 'Drew'].map(name => ({ name, color: 'teal' })));
+const validateCourses = (rows, clients = DEFAULT_CLIENTS) => validateInputCourses(rows, clients);
+function initialCourses() {
+  return DEFAULT_CLIENTS.slice(0, 3).flatMap((client, n) => Array.from({ length: 12 }, (_, i) => ({
+    id: 'sample-' + n + '-' + i, course: 'ABC ' + (100 + i), student: client.name, credits: 3,
+    title: '', instructor: '', year: null, term: i === 1 ? 'Spring-1' : i === 2 ? 'Spring-2' : '',
+    status: '', grade: '', paymentStatus: '', paymentAmount: null, paidToFahad: ''
+  })));
+}
 const course = overrides => ({ ...initialCourses()[0], ...overrides });
 const sampleCalendar = () => [{
   id: 'synthetic-fall', name: 'Fall', year: 2026,
@@ -11,41 +20,6 @@ const sampleCalendar = () => [{
   ]
 }];
 
-test('reference records preserve all 36 courses and unknown years and amounts', () => {
-  const courses = initialCourses();
-  assert.equal(courses.length, 36);
-  assert.deepEqual(DEFAULT_CLIENTS.map(client => courses.filter(item => item.student === client.name).length), [12, 12, 12, 0]);
-  assert.ok(courses.every(item => item.year === null && item.paymentAmount === null));
-  assert.equal(courses.filter(item => item.term === 'Spring-1').length, 3);
-  assert.equal(courses.filter(item => item.term === 'Spring-2').length, 3);
-});
-
-test('Renee’s course list seeds new trackers and merges into an existing profile only once', () => {
-  const baseline = initialCourses();
-  const fresh = applyCourseSeed(DEFAULT_CLIENTS, baseline);
-  assert.equal(fresh.seededClient, 'Renee');
-  assert.deepEqual(fresh.courses.slice(0, baseline.length), baseline);
-  const newCourses = fresh.courses.slice(baseline.length);
-  assert.equal(newCourses.length, 18);
-  assert.ok(newCourses.every(item => item.student === 'Renee' && item.title && !item.term && item.year === null));
-  assert.deepEqual(newCourses.filter(item => !item.instructor).map(item => item.course), ['BUS 441', 'BUS 442']);
-
-  const clients = validateClients([...DEFAULT_CLIENTS, { name: 'rEnEe', color: 'purple', rate: 120 }]);
-  const savedCourse = course({ id: 'saved-bus-321', student: 'rEnEe', course: 'BUS 321', year: 2027, term: 'Spring-1', grade: 'A', paymentAmount: 120 });
-  const upgraded = applyCourseSeed(clients, [...baseline, savedCourse]);
-  assert.equal(upgraded.seededClient, 'rEnEe');
-  assert.deepEqual(upgraded.clients, clients);
-  assert.equal(upgraded.courses.length, baseline.length + 18);
-  assert.deepEqual(upgraded.courses[baseline.length], {
-    ...savedCourse, title: 'Human Resource Management', instructor: 'Jono A Anzalone'
-  });
-
-  const afterDeletion = upgraded.courses.filter(item => item.id !== savedCourse.id);
-  const reopened = applyCourseSeed(upgraded.clients, afterDeletion, upgraded.courseSeedVersion);
-  assert.equal(reopened.seededClient, null);
-  assert.deepEqual(reopened.courses, afterDeletion);
-});
-
 test('new clients can receive courses without changing a fixed client list', () => {
   const clients = validateClients([...DEFAULT_CLIENTS, { name: 'New Client', color: 'teal' }]);
   const result = validateCourses([course({ student: 'new client' })], clients);
@@ -53,7 +27,7 @@ test('new clients can receive courses without changing a fixed client list', () 
 });
 
 test('client names are unique without regard to capitalization', () => {
-  assert.throws(() => validateClients([...DEFAULT_CLIENTS, { name: ' armond ', color: 'teal' }]), /already exists/);
+  assert.throws(() => validateClients([...DEFAULT_CLIENTS, { name: ' avery ', color: 'teal' }]), /already exists/);
   assert.throws(() => validateClients([{ name: 'All', color: 'teal' }]), /reserved/);
 });
 
@@ -167,12 +141,12 @@ test('malformed backups cannot inject unknown clients or invalid financial value
 
 
 test('official calendar opens the correct current semester and uses final-submission dates', () => {
-  assert.equal(DEFAULT_CALENDAR.length, 3);
+  assert.equal(DEFAULT_CALENDAR.length, 9);
   assert.equal(currentSemester(DEFAULT_CALENDAR, '2026-12-01').id, 'fall-2026');
   assert.equal(currentSemester(DEFAULT_CALENDAR, '2027-01-11').id, 'spring-2027');
   assert.equal(currentSemester(DEFAULT_CALENDAR, '2027-07-06').id, 'summer-2027');
-  assert.equal(DEFAULT_CALENDAR[0].sessions[0].end, '2026-10-23');
-  assert.equal(DEFAULT_CALENDAR[0].sessions[1].end, '2026-12-18');
+  assert.equal(DEFAULT_CALENDAR.find(term => term.id === 'fall-2026').sessions[0].end, '2026-10-23');
+  assert.equal(DEFAULT_CALENDAR.find(term => term.id === 'fall-2026').sessions[1].end, '2026-12-18');
   assert.equal(currentSemester(DEFAULT_CALENDAR, '2026-12-19'), null);
 });
 
@@ -184,8 +158,8 @@ test('switching semesters includes both sessions and keeps years and unknown dat
     course({ year: null, term: 'Fall-1' }),
     course({ year: 2027, term: 'Spring-1' })
   ];
-  assert.equal(coursesForSemester(courses, DEFAULT_CALENDAR[0]).length, 2);
-  assert.equal(coursesForSemester(courses, DEFAULT_CALENDAR[1]).length, 1);
+  assert.equal(coursesForSemester(courses, DEFAULT_CALENDAR.find(term => term.id === 'fall-2026')).length, 2);
+  assert.equal(coursesForSemester(courses, DEFAULT_CALENDAR.find(term => term.id === 'spring-2027')).length, 1);
 });
 
 test('legacy clients keep unknown defaults and no invented degree or course rate', () => {
@@ -251,7 +225,7 @@ test('client default settings reject invalid terms, years, rates and degree valu
 });
 
 test('new course defaults are snapshots and rate changes leave course overrides intact', () => {
-  const [client] = validateClients([{ name: 'ARMOND', color: 'teal', term: 'Fall-1', year: 2026, rate: 120, degree: 'Bachelor' }]);
+  const [client] = validateClients([{ name: 'Avery', color: 'teal', term: 'Fall-1', year: 2026, rate: 120, degree: 'Bachelor' }]);
   const firstDefaults = courseDefaultsForClient(client);
   const first = course({ id: 'first', ...firstDefaults });
   const overridden = course({ id: 'override', ...courseDefaultsForClient(client), paymentAmount: 135 });
@@ -271,13 +245,13 @@ test('new course defaults are snapshots and rate changes leave course overrides 
 
 test('deleting a client removes only their courses and preserves all other values', () => {
   const clients = validateClients(DEFAULT_CLIENTS);
-  const courses = initialCourses().map(item => item.student === 'STEVE' ? { ...item, paymentAmount: 135, year: 2027 } : item);
+  const courses = initialCourses().map(item => item.student === 'Blair' ? { ...item, paymentAmount: 135, year: 2027 } : item);
   const before = structuredClone({ clients, courses });
-  const remaining = removeClientData(clients, courses, ' armond ');
-  assert.deepEqual(remaining.clients.map(item => item.name), ['STEVE', 'MAC', 'THEO']);
+  const remaining = removeClientData(clients, courses, ' avery ');
+  assert.deepEqual(remaining.clients.map(item => item.name), ['Blair', 'Casey', 'Drew']);
   assert.equal(remaining.courses.length, 24);
-  assert.deepEqual(remaining.courses, courses.filter(item => item.student !== 'ARMOND'));
-  assert.ok(remaining.courses.filter(item => item.student === 'STEVE').every(item => item.paymentAmount === 135 && item.year === 2027));
+  assert.deepEqual(remaining.courses, courses.filter(item => item.student !== 'Avery'));
+  assert.ok(remaining.courses.filter(item => item.student === 'Blair').every(item => item.paymentAmount === 135 && item.year === 2027));
   assert.deepEqual({ clients, courses }, before);
   remaining.clients[0].rate = 999;
   remaining.courses[0].paymentAmount = 999;
@@ -286,10 +260,10 @@ test('deleting a client removes only their courses and preserves all other value
 
 test('deleting an empty client preserves courses and deleting the last client leaves an empty tracker', () => {
   const courses = initialCourses();
-  const remaining = removeClientData(DEFAULT_CLIENTS, courses, 'THEO');
+  const remaining = removeClientData(DEFAULT_CLIENTS, courses, 'Drew');
   assert.equal(remaining.clients.length, 3);
   assert.deepEqual(remaining.courses, courses);
-  const last = removeClientData([{ name: 'ARMOND', color: 'teal' }], [course({})], 'ARMOND');
+  const last = removeClientData([{ name: 'Avery', color: 'teal' }], [course({})], 'Avery');
   assert.deepEqual(last, { clients: [], courses: [] });
   assert.deepEqual(validateClients([]), []);
   assert.deepEqual(validateCourses([], []), []);
@@ -305,13 +279,13 @@ test('multiple client terms and defaults survive validated JSON backup round tri
 
 test('undoing client deletion preserves later edits to remaining clients and courses', () => {
   const clients = validateClients([
-    { name: 'ARMOND', color: 'teal', rate: 120, degree: 'Bachelor', term: 'Fall-1', year: 2026 },
-    { name: 'STEVE', color: 'indigo', rate: 135, degree: 'Master', term: 'Fall-2', year: 2026 }
+    { name: 'Avery', color: 'teal', rate: 120, degree: 'Bachelor', term: 'Fall-1', year: 2026 },
+    { name: 'Blair', color: 'indigo', rate: 135, degree: 'Master', term: 'Fall-2', year: 2026 }
   ]);
-  const courses = [course({ id: 'armond-course', paymentAmount: 120 }), course({ id: 'steve-course', student: 'STEVE', paymentAmount: 135 })];
+  const courses = [course({ id: 'avery-course', paymentAmount: 120 }), course({ id: 'blair-course', student: 'Blair', paymentAmount: 135 })];
   const deletedClient = structuredClone(clients[0]);
-  const deletedCourses = structuredClone(courses.filter(item => item.student === 'ARMOND'));
-  const live = removeClientData(clients, courses, 'ARMOND');
+  const deletedCourses = structuredClone(courses.filter(item => item.student === 'Avery'));
+  const live = removeClientData(clients, courses, 'Avery');
   live.clients[0].rate = 150;
   live.clients[0].terms = ['Spring-1', 'Spring-2'];
   live.clients[0].year = 2027;
@@ -320,10 +294,10 @@ test('undoing client deletion preserves later edits to remaining clients and cou
   live.courses[0].grade = 'A';
   const before = structuredClone(live);
   const restored = restoreClientData(live.clients, live.courses, deletedClient, deletedCourses);
-  assert.deepEqual(restored.clients.find(item => item.name === 'STEVE'), live.clients[0]);
-  assert.deepEqual(restored.courses.find(item => item.id === 'steve-course'), live.courses[0]);
-  assert.deepEqual(restored.clients.find(item => item.name === 'ARMOND'), deletedClient);
-  assert.deepEqual(restored.courses.find(item => item.id === 'armond-course'), deletedCourses[0]);
+  assert.deepEqual(restored.clients.find(item => item.name === 'Blair'), live.clients[0]);
+  assert.deepEqual(restored.courses.find(item => item.id === 'blair-course'), live.courses[0]);
+  assert.deepEqual(restored.clients.find(item => item.name === 'Avery'), deletedClient);
+  assert.deepEqual(restored.courses.find(item => item.id === 'avery-course'), deletedCourses[0]);
   assert.deepEqual(live, before);
   restored.courses[0].paymentAmount = 999;
   restored.clients[0].rate = 999;
@@ -331,7 +305,7 @@ test('undoing client deletion preserves later edits to remaining clients and cou
 });
 
 test('undo restores the last client and their courses into an empty tracker', () => {
-  const [client] = validateClients([{ name: 'ARMOND', color: 'teal', rate: 120, term: 'Summer-1', year: 2027, degree: 'Bachelor' }]);
+  const [client] = validateClients([{ name: 'Avery', color: 'teal', rate: 120, term: 'Summer-1', year: 2027, degree: 'Bachelor' }]);
   const courses = validateCourses([course({ id: 'last-course', paymentAmount: 95 })], [client]);
   const empty = removeClientData([client], courses, client.name);
   assert.deepEqual(restoreClientData(empty.clients, empty.courses, client, courses), { clients: [client], courses });
@@ -339,19 +313,19 @@ test('undo restores the last client and their courses into an empty tracker', ()
 });
 
 test('undo refuses client-name and course-ID conflicts without replacing current data', () => {
-  const [deleted] = validateClients([{ name: 'ARMOND', color: 'teal' }]);
-  const [replacement] = validateClients([{ name: 'armond', color: 'purple', rate: 200 }]);
+  const [deleted] = validateClients([{ name: 'Avery', color: 'teal' }]);
+  const [replacement] = validateClients([{ name: 'avery', color: 'purple', rate: 200 }]);
   assert.throws(() => restoreClientData([replacement], [], deleted, []), /name already exists/);
   assert.equal(replacement.rate, 200);
-  const [other] = validateClients([{ name: 'STEVE', color: 'indigo' }]);
-  const current = [course({ id: 'reused-id', student: 'STEVE', paymentAmount: 150, status: 'Completed' })];
+  const [other] = validateClients([{ name: 'Blair', color: 'indigo' }]);
+  const current = [course({ id: 'reused-id', student: 'Blair', paymentAmount: 150, status: 'Completed' })];
   const before = structuredClone(current);
   assert.throws(() => restoreClientData([other], current, deleted, [course({ id: 'reused-id' })]), /restored ID already exists/);
   assert.deepEqual(current, before);
 });
 
 test('undo validates current ownership and restores only the deleted client courses', () => {
-  const [client] = validateClients([{ name: 'ARMOND', color: 'teal' }]);
-  assert.throws(() => restoreClientData([], [], client, [course({ student: 'STEVE' })]), /unknown client/);
+  const [client] = validateClients([{ name: 'Avery', color: 'teal' }]);
+  assert.throws(() => restoreClientData([], [], client, [course({ student: 'Blair' })]), /unknown client/);
   assert.throws(() => restoreClientData([], [course({})], client, []), /unknown client/);
 });

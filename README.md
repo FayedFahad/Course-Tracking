@@ -1,79 +1,37 @@
-# Course Status & Payments
+# Course Ledger
 
-A responsive client, course, grade, and payment dashboard based on your supplied screenshots. Built with plain HTML, CSS, and JavaScript, with no external packages or API keys.
+Course Ledger tracks UMPI YourPace clients, courses, grades, and payments across devices. The production website uses Supabase Auth and a private Postgres workspace. The same account opens the same records on a computer or phone.
 
-## Run locally
+## Using the tracker
+
+- **Dashboard** shows the current session, the next scheduled session, their course records, upcoming deadlines, and all-time progress. Dates use Asia/Dhaka. Gaps between sessions are shown explicitly.
+- **Clients** lists current and archived profiles. Open a name to see all semesters, including records without a term. Add and edit client details here. Archive keeps the client’s record history. Deleting a client removes their course records after confirmation.
+- **Courses → Course history** groups all attempts by course code, across clients and semesters. Expand a code to see each client, term, grade, and status. Choose **Completed more than once** to see repeated completions.
+- **Individual records** supports adding, editing, and deleting attempts, including multiple attempts at the same course. The table, cards, grouped layout, filters, grade scale, payments, bulk actions, and backups are available here. Course details include a dated log of status changes made in the tracker.
+- **Calendar** includes the 18 sessions in the three supplied academic calendars, from fall 2024 through summer 2027. The first calendar uses the last day of classes. Later calendars use the final-submission deadline. **Manage dates** supports editing and adding semesters.
+
+A course assigned to a semester with an unknown session appears under that semester and **All semesters**. Completion totals count records marked **Completed**. Importing the supplied Word tables marks rows with a final grade as completed. A+ is retained as written. The grade scale provided for this tracker gives no numeric value for A+, so those rows are excluded from CGPA. The five mapped grades carry the original values for three-credit courses. Unknown grades and payments stay blank.
+
+## Account and backups
+
+Open the [tracker](https://course-tracking-lemon.vercel.app). For the first visit, create an account with the email assigned to the workspace, confirm the email, and sign in. Each browser remembers its session. Database access rules restrict the workspace to its verified owner.
+
+Cloud saves use a revision number. If another device has already saved, the tracker lets you export the edits from this tab and load the latest cloud copy. Keep dated copies using **Export backup**. **Import records** can restore a full backup or merge a private records package. Restoring a full backup asks for confirmation. Older browser records can be merged after sign-in in their original browser and web address.
+
+## Run and deploy
+
+Use Node.js 22 or later.
 
 ```sh
+npm ci
 npm run dev
-```
-
-Open [localhost:5173](http://localhost:5173). Node.js 20 or newer is required.
-
-## Deploy to Vercel
-
-Import this repository into Vercel. The included `vercel.json` sets the framework to Other, runs `npm run build`, and deploys `dist`. No environment variables are required. See [Vercel project configuration](https://vercel.com/docs/project-configuration) for the configuration reference.
-
-```sh
-npm run build
-```
-
-Only the five public website files are copied to `dist`; documentation, tests, and local tooling are excluded.
-
-## Clients and courses
-
-Use **Add Client** to create a client, then add courses from that client's tab. Course details can be edited directly in the table or through the edit form. Table, card, and grouped views are available, along with search, filtering, bulk status updates, and deletion.
-
-Client setup includes Bachelor’s or Master’s degree level, any combination of terms (Fall-1, Fall-2, Spring-1, Spring-2, Summer-1, Summer-2), a default year, and rate per course. Select multiple terms with the checkboxes when adding or editing a client. Each course still has one term: new courses prefer the selected semester’s session when it is among the client’s terms, otherwise the first selected term in calendar-year order. Their rates can be overridden in the course form or directly in the course list. Editing a client’s settings applies to future courses and keeps existing courses intact. Older single-term client profiles migrate automatically.
-
-Select a client’s tab to see their settings and the **Edit Client** and **Delete Client** actions. Renaming a client updates their course ownership. Deleting a client also removes their courses after a confirmation showing the count; **Undo** is available in the notification for 12 seconds. Deleting the final client leaves an empty tracker ready for a new client.
-
-The tracker starts with 36 reference courses and Renee’s 18 courses. When an existing browser first loads this release, it adds Renee’s list to her profile and fills in missing details on matching courses. Click a course code to see the course name and instructor in **Course Details**.
-
-The supplied records have no year and appear under **All semesters** until you assign a year and session.
-
-## Semester dashboard
-
-The dashboard remembers the selected client and semester in this browser. On a first visit, it opens **Current** when that view has courses and **All semesters** when saved courses are outside the current semester. **Current** uses the Asia/Dhaka date. Choose a named semester to view its courses and both sessions, or **All semesters** to include records with unknown years.
-
-Totals, completion, progress, payments, client counts, and course results follow the selected semester. Client CGPA remains cumulative across all graded degree courses. Each course is 3 credits; the five-grade scale matches your reference.
-
-The supplied **2026–2027 UMPI YourPace Academic Calendar** provides these dates:
-
-| Semester | Session 1 | Session 2 |
-| --- | --- | --- |
-| Fall 2026 | Aug 31 – Oct 23, 2026 | Oct 26 – Dec 18, 2026 |
-| Spring 2027 | Jan 11 – Mar 5, 2027 | Mar 8 – Apr 30, 2027 |
-| Summer 2027 | May 10 – Jul 2, 2027 | Jul 6 – Aug 27, 2027 |
-
-Start dates are **Courses Begin**; end dates are **Last Day to Submit Finals**. Use **Semester dates** to add future calendars or edit dates. During a gap between semesters, choose a semester manually. Dates after Summer 2027 must be added rather than extrapolated.
-
-## Data and backups
-
-Changes are saved in localStorage in the current browser on the current website. There is no server database, login, or device synchronization.
-
-Export a JSON backup before clearing browser data, and to move records from localhost to your Vercel URL or another device. **Import JSON** replaces the records, clients, and calendar when you select a full backup and confirm. Older version 1 backups are supported. A course-list JSON file adds courses to its client and fills in missing course details.
-
-Unknown amounts stay blank. Payment totals sum entered amounts. Fully settled totals include Paid and Paid in advance. Partial payments retain their label but are excluded from the fully settled total because this version does not record a separate partial amount.
-
-The initial client and course list is included in the static site source and is visible to visitors who can access the deployed website.
-
-## Checks
-
-```sh
 npm run check
 npm test
 npm run build
 ```
 
-Domain checks cover seed records, client settings and deletion, course rate overrides, backup round trips, CGPA rounding, payment calculations, year filters, calendar boundaries, invalid dates, overlapping semesters, and switching between official semesters.
+Open [localhost:5173](http://localhost:5173). The development server listens on loopback. Its device-only preview can read the private import at `.private/course-ledger-records.json`. Use **Connect account** to open the synced workspace. The production build contains only the frontend and its fonts.
 
-## Source
+Vercel builds `dist` using `npm run build`. The production project is `course-tracking`. The public Supabase URL and publishable browser key are in `cloud-config.js`. Database setup is in `supabase/migrations/`. The database stores each owner’s clients, attempts, and calendar in one revisioned snapshot. Private imports are released for a matching email after Auth confirmation. The local `.private/` and `imports/` directories are excluded from Git and Vercel uploads.
 
-- `index.html` — layout, forms, and dialogs
-- `styles.css` — reference styling and responsive layouts
-- `app.js` — interface, local saving, clients, and semester selection
-- `model.js` — reference records, official calendar, calculations, and validation
-- `server.mjs` — local development server
-- `build.mjs` — static production build
-- `vercel.json` — deployment settings and response headers
+For a new deployment, set the Supabase Auth Site URL to the production origin for confirmation and password-reset links. [Supabase redirect settings](https://supabase.com/docs/guides/auth/redirect-urls)

@@ -1,0 +1,7 @@
+.private/
+imports/
+tests/
+.git/
+.env*
+*.docx
+*.pdf

@@ -1,68 +1,14 @@
 export const COLORS = ['teal', 'indigo', 'purple', 'amber'];
-export const DEFAULT_CLIENTS = [
-  { name: 'ARMOND', color: 'teal' }, { name: 'STEVE', color: 'indigo' },
-  { name: 'MAC', color: 'purple' }, { name: 'THEO', color: 'amber' }
-].map(client => ({ ...client, terms: [], year: null, rate: null, degree: '' }));
-// Session starts and final-submission deadlines from the supplied UMPI 2026–2027 YourPace calendar.
-export const DEFAULT_CALENDAR = [
-  {
-    "id": "fall-2026",
-    "name": "Fall",
-    "year": 2026,
-    "sessions": [
-      {
-        "term": "Fall-1",
-        "start": "2026-08-31",
-        "end": "2026-10-23"
-      },
-      {
-        "term": "Fall-2",
-        "start": "2026-10-26",
-        "end": "2026-12-18"
-      }
-    ]
-  },
-  {
-    "id": "spring-2027",
-    "name": "Spring",
-    "year": 2027,
-    "sessions": [
-      {
-        "term": "Spring-1",
-        "start": "2027-01-11",
-        "end": "2027-03-05"
-      },
-      {
-        "term": "Spring-2",
-        "start": "2027-03-08",
-        "end": "2027-04-30"
-      }
-    ]
-  },
-  {
-    "id": "summer-2027",
-    "name": "Summer",
-    "year": 2027,
-    "sessions": [
-      {
-        "term": "Summer-1",
-        "start": "2027-05-10",
-        "end": "2027-07-02"
-      },
-      {
-        "term": "Summer-2",
-        "start": "2027-07-06",
-        "end": "2027-08-27"
-      }
-    ]
-  }
-];
+export { DEFAULT_CALENDAR } from './calendar.js';
 export const GRADES = [
   { letter: 'A', value: 4, color: 'green' }, { letter: 'A-', value: 3.67, color: 'teal' },
   { letter: 'B+', value: 3.33, color: 'blue' }, { letter: 'B', value: 3, color: 'indigo' },
   { letter: 'B-', value: 2.67, color: 'purple' }
 ];
 export const TERMS = ['Spring-1', 'Spring-2', 'Summer-1', 'Summer-2', 'Fall-1', 'Fall-2'];
+export const SEASONS = ['Spring', 'Summer', 'Fall'];
+export const COURSE_TERMS = [...TERMS, ...SEASONS];
+export const GRADE_LETTERS = ['A+', ...GRADES.map(grade => grade.letter)];
 export const DEGREES = ['Bachelor', 'Master'];
 export const STATUSES = ['M1', 'M2', 'M3', 'M4', 'M5', 'Draft', 'Final', 'In Progress', 'Completed', 'Planned', 'Registered'];
 export const PAYMENTS = ['Paid', 'Paid in advance', 'Pending', 'Unpaid', 'Partial'];
@@ -102,8 +48,9 @@ export function validateClients(input) {
     if (rate !== null && (typeof rate !== 'number' || !Number.isFinite(rate) || rate < 0 || rate > 100000000)) throw new Error('Client rates must be between 0 and 100,000,000, or left unset.');
     const degree = raw.degree ?? '';
     if (degree !== '' && !DEGREES.includes(degree)) throw new Error('Choose Bachelor or Master, or leave the degree unset.');
+    if (raw.archived !== undefined && typeof raw.archived !== 'boolean') throw new Error('Invalid client archive setting.');
     names.add(key);
-    return { name, color: raw.color, terms, year, rate: rate === null ? null : cents(rate) / 100, degree };
+    return { name, color: raw.color, terms, year, rate: rate === null ? null : cents(rate) / 100, degree, ...(raw.archived ? { archived: true } : {}) };
   });
 }
 
@@ -135,57 +82,6 @@ export function restoreClientData(clients, courses, deletedClient, deletedCourse
   if (restoredCourses.some(course => currentIds.has(course.id))) throw new Error('A course with a restored ID already exists. Resolve the conflict before undoing this deletion.');
   const restoredClients = validateClients([...currentClients, client]);
   return { clients: restoredClients, courses: validateCourses([...currentCourses, ...restoredCourses], restoredClients) };
-}
-
-export function initialCourses() {
-  const ols = ['OLS 500', 'OLS 510', 'OLS 520', 'OLS 530', 'OLS 540', 'OLS 550', 'OLS 600', 'OLS 610', 'OLS 620', 'OLS 630', 'OLS 640', 'OLS 650'];
-  const bus = ['BUS 501', 'BUS 502', 'BUS 503', 'BUS 504', 'BUS 505', 'BUS 506', 'BUS 691', 'BUS 692', 'BUS 693', 'BUS 694', 'BUS 695', 'BUS 696'];
-  return DEFAULT_CLIENTS.flatMap(({ name }) => (name === 'THEO' ? [] : name === 'MAC' ? bus : ols).map((course, index) => ({
-    id: name.toLowerCase() + '-' + course.toLowerCase().replace(' ', '-'),
-    course, title: '', instructor: '', student: name, credits: 3, year: null,
-    term: index === 1 ? 'Spring-1' : index === 2 ? 'Spring-2' : '',
-    status: '', grade: '', paymentStatus: '', paymentAmount: null, paidToFahad: ''
-  })));
-}
-
-export const COURSE_SEED_VERSION = 1;
-const RENEE_CLIENT = { name: 'Renee', color: 'indigo' };
-const RENEE_COURSES = [
-  ['BUS 321', 'Human Resource Management', 'Jono A Anzalone'],
-  ['BUS 240', 'Change Management', 'Jono A Anzalone'],
-  ['BUS 260', 'Leadership', 'Brian Richards'],
-  ['BUS 335', 'Organizational Behavior', 'Dakota H Koch'],
-  ['BUS 469', 'Leadership Communication Strategies', 'Robert Wojcik'],
-  ['BUS 441', 'Business Innovations'],
-  ['BUS 442', 'Corporate Social Responsibility'],
-  ['BUS 203', 'Introduction to Artificial Intelligence', 'Rob Shah'],
-  ['BIO 203', 'Human Health, Immunity, and the Microbiome', 'Larry Feinstein'],
-  ['ART 231', 'Introduction to Digital Arts', 'Hannah Judson'],
-  ['BUS 330', 'Marketing Management', 'Robert Wojcik'],
-  ['HTY 370', 'Topics in Non-Western History', 'Patrick Callaway'],
-  ['BUS 415', 'Operations Management', 'Jono A Anzalone'],
-  ['PSY 311', 'Research Methods I', 'Kathryn A Wrigley'],
-  ['POS 335', 'Modern Political Thought', 'Stephen Arnold Borrelli'],
-  ['POS 343', 'Marxism', 'CHRISTOPHER Lynn HINSON'],
-  ['POS 301', 'European Governments and the European Union', 'CHRISTOPHER Lynn HINSON'],
-  ['HTY 489', 'Special Topics in History', 'Patrick Callaway']
-].map(([course, title, instructor = '']) => ({
-  id: 'renee-' + course.toLowerCase().replace(' ', '-'),
-  course, title, instructor, student: RENEE_CLIENT.name, credits: 3, year: null,
-  term: '', status: '', grade: '', paymentStatus: '', paymentAmount: null, paidToFahad: ''
-}));
-
-export function applyCourseSeed(clients, courses, courseSeedVersion = 0) {
-  if (Number.isInteger(courseSeedVersion) && courseSeedVersion >= COURSE_SEED_VERSION) {
-    return { clients, courses, courseSeedVersion, seededClient: null };
-  }
-  const result = importClientCourses(clients, courses, { client: RENEE_CLIENT, courses: RENEE_COURSES });
-  return {
-    clients: result.clients,
-    courses: result.courses,
-    courseSeedVersion: COURSE_SEED_VERSION,
-    seededClient: result.added || result.updated ? result.client.name : null
-  };
 }
 
 export function metrics(courses) {
@@ -222,7 +118,7 @@ export function filterCourses(courses, inputFilters = DEFAULT_FILTERS, student =
   });
 }
 
-export function validateCourses(input, clients = DEFAULT_CLIENTS) {
+export function validateCourses(input, clients) {
   if (!Array.isArray(input) || input.length > 5000) throw new Error('The backup must contain up to 5,000 courses.');
   const clientNames = new Map(validateClients(clients).map(client => [client.name.toLowerCase(), client.name]));
   const ids = new Set();
@@ -239,7 +135,7 @@ export function validateCourses(input, clients = DEFAULT_CLIENTS) {
     const student = typeof raw.student === 'string' ? clientNames.get(raw.student.trim().toLowerCase()) : undefined;
     if (!student) throw new Error('A course has an unknown client. Add the client before importing their courses.');
     const term = normalizeTerm(raw.term);
-    for (const [field, options] of Object.entries({ term: TERMS, status: STATUSES, grade: GRADES.map(grade => grade.letter), paymentStatus: PAYMENTS, paidToFahad: FAHAD })) {
+    for (const [field, options] of Object.entries({ term: COURSE_TERMS, status: STATUSES, grade: GRADE_LETTERS, paymentStatus: PAYMENTS, paidToFahad: FAHAD })) {
       const value = field === 'term' ? term : raw[field];
       if (value !== '' && !options.includes(value)) throw new Error('A course has an invalid ' + field + '.');
     }
@@ -247,7 +143,15 @@ export function validateCourses(input, clients = DEFAULT_CLIENTS) {
     if (year !== null && !validYear(year)) throw new Error('Course years must be whole numbers between 2000 and 2100, or left unset.');
     if (raw.paymentAmount !== null && (typeof raw.paymentAmount !== 'number' || !Number.isFinite(raw.paymentAmount) || raw.paymentAmount < 0 || raw.paymentAmount > 100000000)) throw new Error('Payment amounts must be between 0 and 100,000,000.');
     if (raw.credits !== undefined && raw.credits !== 3) throw new Error('This tracker supports 3-credit degree courses.');
-    return { id: raw.id, course, title: title.trim(), instructor: instructor.trim(), student, credits: 3, term, year, status: raw.status, grade: raw.grade, paymentStatus: raw.paymentStatus, paymentAmount: raw.paymentAmount === null ? null : cents(raw.paymentAmount) / 100, paidToFahad: raw.paidToFahad };
+    let history;
+    if (raw.history !== undefined) {
+      if (!Array.isArray(raw.history)) throw new Error('Course history must be a list.');
+      history = raw.history.map(entry => {
+        if (!entry || typeof entry.at !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(entry.at) || !Number.isFinite(Date.parse(entry.at)) || !['', ...STATUSES].includes(entry.status)) throw new Error('Invalid course history entry.');
+        return { at: entry.at, status: entry.status };
+      });
+    }
+    return { ...(history?.length ? { history } : {}), id: raw.id, course, title: title.trim(), instructor: instructor.trim(), student, credits: 3, term, year, status: raw.status, grade: raw.grade, paymentStatus: raw.paymentStatus, paymentAmount: raw.paymentAmount === null ? null : cents(raw.paymentAmount) / 100, paidToFahad: raw.paidToFahad };
   });
 }
 
@@ -304,7 +208,16 @@ export function validateCalendar(input) {
       if (!session || session.term !== raw.name + '-' + (index + 1)) throw new Error('Sessions must be labeled and ordered as ' + raw.name + '-1 and ' + raw.name + '-2.');
       if (!validDate(session.start) || !validDate(session.end)) throw new Error('Session dates must be real dates in YYYY-MM-DD format.');
       if (session.start > session.end) throw new Error('A session must end on or after its start date.');
-      return { term: session.term, start: session.start, end: session.end };
+      const result = { term: session.term, start: session.start, end: session.end };
+      if (session.endLabel === 'Classes end' || session.endLabel === 'Finals due') result.endLabel = session.endLabel;
+      if (session.milestones !== undefined) {
+        if (!Array.isArray(session.milestones) || session.milestones.length > 40) throw new Error('Invalid session deadlines.');
+        result.milestones = session.milestones.map(event => {
+          if (typeof event?.label !== 'string' || !event.label.trim() || event.label.length > 80 || !validDate(event.date) || event.date < session.start || event.date > session.end) throw new Error('Invalid session deadline.');
+          return { label: event.label.trim(), date: event.date };
+        });
+      }
+      return result;
     });
     if (sessions[0].end >= sessions[1].start) throw new Error('The second session must start after the first session ends.');
     return { id: raw.id, name: raw.name, year: raw.year, sessions };
@@ -322,5 +235,5 @@ export function currentSemester(calendar, today) {
 
 
 export function coursesForSemester(courses, semester) {
-  return courses.filter(course => course.year === semester.year && semester.sessions.some(session => session.term === course.term));
+  return courses.filter(course => course.year === semester.year && (course.term === semester.name || semester.sessions.some(session => session.term === course.term)));
 }

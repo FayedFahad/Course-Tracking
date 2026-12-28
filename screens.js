@@ -46,17 +46,19 @@ function bar(label, right, percent, tone = '') {
 function periodGroups(rows, semester) {
   const groups = new Map();
   for (const row of rows) {
+    if (!row.term) continue;
     let key, label, order;
     if (semester) {
-      key = row.term || '';
+      key = row.term;
       label = termShort(row.term);
       const index = semester.sessions.findIndex((s) => s.term === row.term);
-      order = index >= 0 ? index : row.term ? 5 : 9;
+      order = index >= 0 ? index : 5;
     } else {
-      const season = row.term ? row.term.split('-')[0] : '';
-      key = season && row.year ? season + row.year : '';
-      label = key ? `${season} ${row.year}` : 'Not scheduled';
-      order = key ? -(row.year * 10 + (SEASON_ORDER[season] ?? 0)) : 1e9;
+      const season = row.term.split('-')[0];
+      key = row.year ? season + row.year : '';
+      if (!key) continue;
+      label = `${season} ${row.year}`;
+      order = -(row.year * 10 + (SEASON_ORDER[season] ?? 0));
     }
     if (!groups.has(key)) groups.set(key, { key, label, order, total: 0, done: 0 });
     const group = groups.get(key);

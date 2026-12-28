@@ -40,7 +40,7 @@
   --amber: #a86200;
   --shadow: 0 12px 32px -12px rgb(21 26 36 / 0.22), 0 2px 6px -2px rgb(21 26 36 / 0.08);
   --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23586073' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
-  --radius: 14px;
+  --radius: 16px;
   --display: 'Space Grotesk', 'Segoe UI', sans-serif;
   --sans: 'Public Sans', 'Segoe UI', sans-serif;
 }
@@ -193,6 +193,7 @@ select {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   gap: 8px;
   min-height: 40px;
   padding: 0 16px;
@@ -200,10 +201,13 @@ select {
   border-radius: 10px;
   font-weight: 600;
   white-space: nowrap;
-  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
+}
+.button:active:not(:disabled) {
+  transform: translateY(1px);
 }
 .button-small {
-  min-height: 34px;
+  min-height: 36px;
   padding: 0 12px;
   font-size: 13px;
 }
@@ -241,12 +245,18 @@ select {
 .text-button {
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 6px;
+  padding: 4px 8px;
+  margin: -4px -8px;
+  border-radius: 8px;
   color: var(--accent-text);
   font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.15s, color 0.15s;
 }
 .text-button:hover {
-  text-decoration: underline;
+  background: var(--accent-soft);
 }
 .text-button .icon {
   width: 15px;
@@ -281,16 +291,30 @@ select {
   padding: 0 12px;
   border: 1px solid var(--line-strong);
   border-radius: 10px;
-  background: var(--surface);
+  background-color: var(--surface-2);
+  transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
 }
 select {
   -webkit-appearance: none;
   appearance: none;
-  padding: 6px 34px 6px 12px;
+  padding: 6px 40px 6px 12px;
   line-height: 1.25;
-  background: var(--surface) var(--chev) no-repeat right 10px center / 16px;
+  background: var(--surface-2) var(--chev) no-repeat right 12px center / 16px;
   white-space: nowrap;
   cursor: pointer;
+}
+input:not([type]):focus,
+input[type='text']:focus,
+input[type='search']:focus,
+input[type='email']:focus,
+input[type='password']:focus,
+input[type='number']:focus,
+input[type='date']:focus,
+select:focus {
+  background-color: var(--surface);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent), transparent 82%);
+  outline: none;
 }
 input::placeholder {
   color: var(--muted);
@@ -321,7 +345,7 @@ input[type='checkbox'] {
 }
 .search-control input {
   width: 100%;
-  padding-left: 38px;
+  padding-left: 42px;
 }
 .segmented {
   display: inline-flex;
@@ -523,7 +547,7 @@ input[type='checkbox'] {
   place-items: center;
   width: 34px;
   height: 34px;
-  border-radius: 11px;
+  border-radius: 12px;
   background: linear-gradient(180deg, color-mix(in oklab, var(--accent), #fff 14%), var(--accent));
   color: var(--accent-ink);
   box-shadow:
@@ -536,7 +560,7 @@ input[type='checkbox'] {
   gap: 4px;
   padding: 4px;
   border: 1px solid color-mix(in oklab, var(--ink), transparent 92%);
-  border-radius: 14px;
+  border-radius: 12px;
   background: color-mix(in oklab, var(--ink), transparent 95%);
 }
 .main-nav a {
@@ -544,7 +568,7 @@ input[type='checkbox'] {
   align-items: center;
   min-height: 34px;
   padding: 0 14px;
-  border-radius: 10px;
+  border-radius: 8px;
   color: var(--muted);
   font-weight: 500;
   transition: background-color 0.18s, color 0.18s, box-shadow 0.18s;
@@ -575,11 +599,12 @@ input[type='checkbox'] {
 .theme-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  flex-shrink: 0;
+  gap: 8px;
   min-height: 36px;
   padding: 0 12px;
   border: 1px solid color-mix(in oklab, var(--ink), transparent 88%);
-  border-radius: 11px;
+  border-radius: 12px;
   background: color-mix(in oklab, var(--surface), transparent 28%);
   color: var(--muted);
   font-size: 13px;
@@ -628,6 +653,7 @@ input[type='checkbox'] {
 .menu summary {
   list-style: none;
   border: 1px solid var(--line);
+  border-radius: 12px;
 }
 .menu summary::-webkit-details-marker {
   display: none;
@@ -644,7 +670,7 @@ input[type='checkbox'] {
   min-width: 210px;
   padding: 6px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--surface);
   box-shadow: var(--shadow);
   animation: pop 0.16s cubic-bezier(0.16, 1, 0.3, 1);
@@ -686,7 +712,7 @@ input[type='checkbox'] {
   width: min(1360px, 100%);
   min-width: 0;
   margin: 0 auto;
-  padding: 28px 32px 64px;
+  padding: 32px 32px 64px;
   outline: none;
 }
 .workspace > [data-page],
@@ -701,21 +727,21 @@ input[type='checkbox'] {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 16px 24px;
-  margin-bottom: 22px;
+  margin-bottom: 24px;
 }
 .page-head h1 {
-  font: 600 28px/1.15 var(--display);
+  font: 600 28px/1.05 var(--display);
   letter-spacing: -0.025em;
 }
 .page-sub {
-  margin-top: 6px;
+  margin-top: 8px;
   color: var(--muted);
 }
 .head-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
 }
 .semester-pick {
   position: relative;
@@ -729,7 +755,8 @@ input[type='checkbox'] {
   pointer-events: none;
 }
 .semester-pick select {
-  padding-left: 38px;
+  padding-left: 42px;
+  background-color: var(--surface);
   font-weight: 600;
 }
 .notice {
@@ -1139,7 +1166,7 @@ input[type='checkbox'] {
   gap: 8px;
 }
 .bulk-toolbar select {
-  min-height: 34px;
+  min-height: 36px;
   color: var(--ink);
 }
 .bulk-toolbar .button-outline {
@@ -1224,7 +1251,6 @@ input[type='checkbox'] {
 }
 .course-link:hover b {
   color: var(--accent-text);
-  text-decoration: underline;
 }
 .field-select {
   min-height: 32px;
@@ -2025,9 +2051,11 @@ legend {
   color: var(--danger-ink);
 }
 .toast-action {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: color-mix(in oklab, currentColor 14%, transparent);
   color: inherit;
   font-weight: 700;
-  text-decoration: underline;
 }
 @keyframes rise {
   from {

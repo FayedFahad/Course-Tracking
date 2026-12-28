@@ -2,21 +2,24 @@
 (() => {
   const storageKey = 'course-ledger:appearance';
   const root = document.documentElement;
+  const prefersNight = () => window.matchMedia?.('(prefers-color-scheme: dark)').matches;
 
   function updateButtons() {
     const day = root.dataset.theme === 'day';
     const label = day ? 'Night mode' : 'Day mode';
     for (const button of document.querySelectorAll('[data-theme-toggle]')) {
       button.title = label;
-      button.querySelector('span').textContent = label;
-      button.querySelector('use').setAttribute('href', day ? '#i-moon' : '#i-sun');
+      const text = button.querySelector('span');
+      if (text) text.textContent = label;
+      button.querySelector('use')?.setAttribute('href', day ? '#i-moon' : '#i-sun');
     }
   }
 
   function apply(value) {
-    root.dataset.theme = value === 'day' ? 'day' : 'night';
-    document.querySelector('meta[name="theme-color"]').content =
-      root.dataset.theme === 'day' ? '#f4f7fa' : '#0c1422';
+    const theme = value === 'day' || value === 'night' ? value : prefersNight() ? 'night' : 'day';
+    root.dataset.theme = theme;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = theme === 'day' ? '#f4f5f8' : '#0f1219';
     updateButtons();
   }
 

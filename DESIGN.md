@@ -1,13 +1,15 @@
 # Course Ledger interface
 
-The workspace uses a midnight-blue canvas, cyan navigation accents, and outlined panels for the academic calendar and course records.
+The workspace defaults to a light day canvas (`#f4f5f8`) with white cards, indigo accents, and semantic green/amber status pills, paired with a persistent dark night mode (`#0f1219`).
 
 ## Layout
 
-On desktop, a horizontal navigation bar sits above the dashboard. On phones the four primary destinations form a compact top navigation. Current and next sessions have distinct panels. Calendar dates use a month-and-day tile. All-time counts and upcoming deadlines sit below the session panels.
+A sticky top navigation bar holds the brand, four primary destinations (**Dashboard**, **Clients**, **Courses**, **Calendar**), a sync status indicator, a direct Day/Night mode toggle, and the workspace menu (account, export, import).
 
-The directory uses named client rows. Course history groups attempts in expandable rows. Individual records offer table, card, and client-grouped layouts. The editing dialogs share field sizes, labels, confirmation actions, and focus styles.
+**Dashboard** combines the client tabs, view switcher (table, cards, client-grouped), four summary cards (Degree courses, Completed, In progress, Payments settled), inline filter bar, and editable course table in one view scoped by semester and client.
+
+**Clients** lists active and archived client profiles. **Courses** shows all-time completion totals and expandable course-code history. **Calendar** organizes UMPI YourPace sessions and deadlines by academic year.
 
 ## Typography and color
 
-Space Grotesk is used for page titles, section titles, and large totals. Public Sans is used for navigation, records, dates, and form controls. Both fonts are packaged locally. The core color tokens are defined in `styles.css`. State indicators pair color with text, and motion respects the reduced-motion setting.
+Space Grotesk is used for page titles, card figures, and section headings. Public Sans is used for navigation, tables, dates, and form controls. Both fonts are packaged locally. Core light and dark color tokens are defined in `styles.css` and applied before paint by `theme.js`.

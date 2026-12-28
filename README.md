@@ -4,11 +4,10 @@ Course Ledger tracks UMPI YourPace clients, courses, grades, and payments across
 
 ## Using the tracker
 
-- **Dashboard** shows the current session, the next scheduled session, their course records, upcoming deadlines, and all-time progress. Dates use Asia/Dhaka. Gaps between sessions are shown explicitly.
-- **Clients** lists current and archived profiles. Open a name to see all semesters, including records without a term. Add and edit client details here. Archive keeps the client’s record history. Deleting a client removes their course records after confirmation.
-- **Courses → Course history** groups all attempts by course code, across clients and semesters. Expand a code to see each client, term, grade, and status. Choose **Completed more than once** to see repeated completions.
-- **Individual records** supports adding, editing, and deleting attempts, including multiple attempts at the same course. The table, cards, grouped layout, filters, grade scale, payments, bulk actions, and backups are available here. Course details include a dated log of status changes made in the tracker.
-- **Calendar** includes the 18 sessions in the three supplied academic calendars, from fall 2024 through summer 2027. The first calendar uses the last day of classes. Later calendars use the final-submission deadline. **Manage dates** supports editing and adding semesters.
+- **Dashboard** combines the semester and client scope, four overview cards (Degree courses, Completed, In progress, Payments settled), filters, CGPA scale, and inline-editable course records (table, cards, or client-grouped) in one view. Dates use Asia/Dhaka.
+- **Clients** lists active and archived profiles. Open a name to jump to their courses on the Dashboard across all semesters. Add, edit, archive, or delete clients from their overview or directory.
+- **Courses** groups all attempts by course code across clients and semesters, showing total completions, distinct courses, and repeat completions. Expand a code to see each client, term, grade, and status.
+- **Calendar** includes the 18 sessions in the three supplied academic calendars, from fall 2024 through summer 2027, organized by academic year. **Manage dates** supports editing and adding semesters.
 
 A course assigned to a semester with an unknown session appears under that semester and **All semesters**. Completion totals count records marked **Completed**. Importing the supplied Word tables marks rows with a final grade as completed. A+ is retained as written. The grade scale provided for this tracker gives no numeric value for A+, so those rows are excluded from CGPA. The five mapped grades carry the original values for three-credit courses. Unknown grades and payments stay blank.
 

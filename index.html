@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0c1422" />
+    <meta name="theme-color" content="#f4f5f8" />
     <meta
       name="description"
-      content="Keep your courses, grades, progress, and payments together in one personal dashboard."
+      content="Track client courses, grades, sessions, and payments in one dashboard."
     />
     <title>Course Ledger · YourPace</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -20,72 +20,35 @@
       <symbol id="i-sun" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
       </symbol>
-      <symbol id="i-moon" viewBox="0 0 24 24">
-        <path d="M20.8 13.6A9 9 0 0 1 10.4 3.2a9 9 0 1 0 10.4 10.4Z" />
-      </symbol>
-      <symbol id="i-book" viewBox="0 0 24 24">
-        <path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15" />
-      </symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.8 13.6A9 9 0 0 1 10.4 3.2a9 9 0 1 0 10.4 10.4Z" /></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15" /></symbol>
       <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
-      <symbol id="i-user" viewBox="0 0 24 24">
-        <circle cx="12" cy="7" r="3" />
-        <path d="M5 21v-2a7 7 0 0 1 14 0v2" />
+      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.5" /><path d="M5 21v-1.5a7 7 0 0 1 14 0V21" /></symbol>
+      <symbol id="i-users" viewBox="0 0 24 24">
+        <circle cx="9" cy="8" r="3" /><path d="M2 20v-1.5a7 7 0 0 1 14 0V20m-1-15a3 3 0 0 1 0 6m2.5 3a5 5 0 0 1 4.5 5v1" />
       </symbol>
-      <symbol id="i-award" viewBox="0 0 24 24">
-        <circle cx="12" cy="8" r="5" />
-        <path d="m8.5 12-1 9 4.5-3 4.5 3-1-9" />
-      </symbol>
-      <symbol id="i-check" viewBox="0 0 24 24">
-        <path d="m8 12 3 3 8-8" />
-        <path d="M21 12a9 9 0 1 1-6-8.5" />
-      </symbol>
-      <symbol id="i-clock" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 7v5l3 2" />
-      </symbol>
-      <symbol id="i-card" viewBox="0 0 24 24">
-        <rect x="3" y="5" width="18" height="14" rx="2" />
-        <path d="M3 10h18" />
-      </symbol>
-      <symbol id="i-search" viewBox="0 0 24 24">
-        <circle cx="10.5" cy="10.5" r="6.5" />
-        <path d="m16 16 5 5" />
-      </symbol>
-      <symbol id="i-table" viewBox="0 0 24 24"><path d="M3 5h18M6 12h12M10 19h4" /></symbol>
+      <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5" /><path d="m8.5 12-1 9 4.5-3 4.5 3-1-9" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m8 12 3 3 5-6" /><circle cx="12" cy="12" r="9" /></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></symbol>
+      <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M7 15h4" /></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" /></symbol>
       <symbol id="i-grid" viewBox="0 0 24 24">
-        <rect x="3" y="3" width="7" height="7" rx="1" />
-        <rect x="14" y="3" width="7" height="7" rx="1" />
-        <rect x="3" y="14" width="7" height="7" rx="1" />
-        <rect x="14" y="14" width="7" height="7" rx="1" />
+        <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+        <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
       </symbol>
-      <symbol id="i-layers" viewBox="0 0 24 24">
-        <path d="m12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5" />
-      </symbol>
-      <symbol id="i-calendar" viewBox="0 0 24 24">
-        <rect x="3" y="5" width="18" height="16" rx="2" />
-        <path d="M7 3v4m10-4v4M3 11h18" />
-      </symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5" /></symbol>
+      <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4m10-4v4M3 11h18" /></symbol>
       <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5" /></symbol>
       <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></symbol>
-      <symbol id="i-edit" viewBox="0 0 24 24">
-        <path d="m15 5 4 4M4 20l5-1L21 7a2.8 2.8 0 0 0-4-4L5 15l-1 5Z" />
-      </symbol>
-      <symbol id="i-trash" viewBox="0 0 24 24">
-        <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />
-      </symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24"><path d="m15 5 4 4M4 20l5-1L21 7a2.8 2.8 0 0 0-4-4L5 15l-1 5Z" /></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" /></symbol>
+      <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1" /><path d="M5 9v11h14V9M10 13h4" /></symbol>
       <symbol id="i-calc" viewBox="0 0 24 24">
-        <rect x="5" y="2" width="14" height="20" rx="2" />
-        <path d="M8 6h8M8 10h1m3 0h1m3 0h.1M8 14h1m3 0h1m3 0h.1M8 18h1m3 0h1m3 0h.1" />
+        <rect x="5" y="2" width="14" height="20" rx="2" /><path d="M8 6h8M8 10h1m3 0h1m3 0h.1M8 14h1m3 0h1m3 0h.1M8 18h1m3 0h1m3 0h.1" />
       </symbol>
       <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 17v4h16v-4" /></symbol>
       <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4M4 17v4h16v-4" /></symbol>
-      <symbol id="i-grip" viewBox="0 0 24 24">
-        <path d="M9 5h.1M15 5h.1M9 10h.1M15 10h.1M9 15h.1M15 15h.1M9 20h.1M15 20h.1" />
-      </symbol>
-      <symbol id="i-users" viewBox="0 0 24 24">
-        <circle cx="9" cy="8" r="3" />
-        <path d="M2 20v-2a7 7 0 0 1 14 0v2m-1-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 5 5" />
-      </symbol>
       <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6" /></symbol>
       <symbol id="i-repeat" viewBox="0 0 24 24">
         <path d="m16 3 4 4-4 4M4 11V9a2 2 0 0 1 2-2h14M8 21l-4-4 4-4m12 0v2a2 2 0 0 1-2 2H4" />
@@ -93,482 +56,376 @@
     </svg>
 
     <div id="boot" class="boot" role="status">Opening Course Ledger…</div>
+
     <main id="auth-page" class="auth-page" hidden>
-      <button type="button" class="button button-outline auth-theme-toggle" data-theme-toggle title="Day mode">
-          <svg class="icon" aria-hidden="true"><use href="#i-sun" /></svg><span>Day mode</span>
-        </button>
-      <section class="auth-art">
-        <div class="topo" aria-hidden="true"></div>
-        <a class="brand" href="./"
-          ><span class="brand-mark"
-            ><svg class="icon"><use href="#i-book" /></svg></span
-          >Course Ledger</a
-        >
-        <div class="auth-display">
-          <span class="hero-label">UMPI · YourPace</span>
-          <h2>Your course <br />workspace.</h2>
-          <p>Course progress, client records, and the academic calendar.</p>
+      <form id="auth-form" class="auth-card">
+        <span class="brand"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-book" /></svg></span>Course Ledger</span>
+        <h1 id="auth-title">Sign in</h1>
+        <p id="auth-intro">Use your tracker account on any device.</p>
+        <label>Email address<input id="auth-email" type="email" autocomplete="email" required maxlength="254" /></label>
+        <label id="password-label">Password<input id="auth-password" type="password" autocomplete="current-password" required /></label>
+        <button class="button button-primary" id="auth-submit" type="submit">Sign in</button>
+        <p id="auth-message" class="auth-message" role="status"></p>
+        <div class="auth-links">
+          <button type="button" id="auth-switch" class="text-button">First visit? Create an account</button>
+          <button type="button" id="auth-reset" class="text-button">Forgot password?</button>
         </div>
-      </section>
-      <section class="auth-side">
-        <form id="auth-form" class="auth-card">
-          <div class="section-label">Private workspace</div>
-          <h1 id="auth-title">Sign in</h1>
-          <p id="auth-intro">Use your tracker account on any device.</p>
-          <label
-            >Email address<input id="auth-email" type="email" autocomplete="email" required maxlength="254"
-          /></label>
-          <label id="password-label"
-            >Password<input id="auth-password" type="password" autocomplete="current-password" required
-          /></label>
-          <button class="button button-primary" id="auth-submit" type="submit">Sign in</button>
-          <p id="auth-message" class="auth-message" role="status"></p>
-          <div class="auth-links">
-            <button type="button" id="auth-switch" class="text-button">First visit? Create an account</button
-            ><button type="button" id="auth-reset" class="text-button">Forgot password?</button>
-          </div>
-        </form>
-        <div id="account-problem" class="auth-card" hidden>
-          <h1>Workspace access</h1>
-          <p id="account-error" role="alert"></p>
-          <button class="button button-primary" id="retry-load">Try again</button
-          ><button class="text-button" data-account-exit>Sign out</button>
-        </div>
-        <button id="open-local" class="text-button" hidden>Open this device’s tracker</button>
-      </section>
+      </form>
+      <div id="account-problem" class="auth-card" hidden>
+        <h1>Workspace access</h1>
+        <p id="account-error" role="alert"></p>
+        <button class="button button-primary" id="retry-load">Try again</button>
+        <button class="text-button" data-account-exit>Sign out</button>
+      </div>
+      <button id="open-local" class="text-button" hidden>Open this device’s tracker</button>
+      <button type="button" class="icon-button auth-theme" data-theme-toggle title="Night mode">
+        <svg class="icon" aria-hidden="true"><use href="#i-moon" /></svg><span class="sr-only">Night mode</span>
+      </button>
     </main>
+
     <div class="app-shell" id="app-shell" hidden>
-      <aside class="rail">
-        <a class="brand" href="#dashboard" aria-label="Course Ledger dashboard"
-          ><span class="brand-mark"
-            ><svg class="icon" aria-hidden="true"><use href="#i-book" /></svg></span
-          >Course Ledger</a
-        >
+      <header class="topbar">
+        <a class="brand" href="#dashboard" aria-label="Course Ledger dashboard">
+          <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-book" /></svg></span>
+          <span class="brand-name">Course Ledger</span>
+        </a>
         <nav class="main-nav" aria-label="Workspace">
-          <a href="#dashboard" data-nav="dashboard"
-            ><svg class="icon"><use href="#i-grid" /></svg>Dashboard</a
-          ><a href="#clients" data-nav="clients"
-            ><svg class="icon"><use href="#i-users" /></svg>Clients</a
-          ><a href="#courses" data-nav="courses"
-            ><svg class="icon"><use href="#i-layers" /></svg>Courses</a
-          ><a href="#calendar" data-nav="calendar"
-            ><svg class="icon"><use href="#i-calendar" /></svg>Calendar</a
-          >
+          <a href="#dashboard" data-nav="dashboard">Dashboard</a>
+          <a href="#clients" data-nav="clients">Clients</a>
+          <a href="#courses" data-nav="courses">Courses</a>
+          <a href="#calendar" data-nav="calendar">Calendar</a>
         </nav>
-        <div class="rail-foot">
-          <button type="button" class="rail-tool" data-theme-toggle title="Day mode">
-          <svg class="icon" aria-hidden="true"><use href="#i-sun" /></svg><span>Day mode</span>
-        </button>
-          <button class="rail-tool" data-action="grade-scale">
-            <svg class="icon"><use href="#i-award" /></svg>Grade scale</button
-          ><button class="rail-tool" id="account-button">
-            <svg class="icon"><use href="#i-user" /></svg><span id="account-label">Account</span>
+        <div class="topbar-tools">
+          <span id="save-status" class="save-status" role="status">Opening records…</span>
+          <button type="button" class="theme-toggle" data-theme-toggle title="Night mode">
+            <svg class="icon" aria-hidden="true"><use href="#i-moon" /></svg><span>Night mode</span>
           </button>
+          <details class="menu" id="workspace-menu">
+            <summary class="icon-button" aria-label="Workspace menu" title="Workspace menu">
+              <svg class="icon" aria-hidden="true"><use href="#i-user" /></svg>
+            </summary>
+            <div class="menu-panel">
+              <button type="button" id="account-button">
+                <svg class="icon" aria-hidden="true"><use href="#i-user" /></svg><span id="account-label">Account</span>
+              </button>
+              <hr />
+              <button type="button" id="export-button">
+                <svg class="icon" aria-hidden="true"><use href="#i-download" /></svg>Export backup
+              </button>
+              <button type="button" id="import-button">
+                <svg class="icon" aria-hidden="true"><use href="#i-upload" /></svg>Import records
+              </button>
+            </div>
+          </details>
+          <input type="file" id="import-file" accept="application/json,.json" hidden />
         </div>
-      </aside>
+      </header>
+
       <main class="workspace" id="main" tabindex="-1">
-        <div class="utility-bar">
-          <span class="workspace-name"><i></i> YourPace workspace</span
-          ><span id="save-status" role="status">Opening records…</span>
-        </div>
-        <header class="page-heading">
-          <div>
-            <p class="page-date" id="page-kicker"></p>
-            <h1 id="page-title">Dashboard</h1>
-          </div>
-          <button class="button button-primary" id="page-action" data-action="add-course">
-            <svg class="icon"><use href="#i-plus" /></svg><span>Add course</span>
-          </button>
-        </header>
         <div id="sync-notice" class="notice" role="status" hidden>
-          <span id="sync-message"></span><button id="retry-save" class="text-button" hidden>Retry save</button
-          ><button id="download-draft" class="text-button" hidden>Export my edits</button
-          ><button id="reload-cloud" class="text-button" hidden>Load cloud version</button>
+          <span id="sync-message"></span>
+          <button id="retry-save" class="text-button" hidden>Retry save</button>
+          <button id="download-draft" class="text-button" hidden>Export my edits</button>
+          <button id="reload-cloud" class="text-button" hidden>Load cloud version</button>
         </div>
         <div id="migration-notice" class="notice" hidden>
-          <span>This browser has records from the previous tracker.</span
-          ><button class="text-button" id="migrate-browser">Import browser records</button>
+          <span>This browser has records from the previous tracker.</span>
+          <button class="text-button" id="migrate-browser">Import browser records</button>
         </div>
-        <section data-page="dashboard" id="dashboard-page" aria-label="Dashboard"></section>
-        <section data-page="clients" hidden>
-          <div class="panel directory">
-            <div class="panel-tools">
-              <div class="search-control">
-                <svg class="icon"><use href="#i-search" /></svg
-                ><input
-                  id="client-search"
-                  type="search"
-                  aria-label="Search clients"
-                  placeholder="Search clients"
-                />
-              </div>
-              <select id="client-scope" aria-label="Client directory filter">
-                <option value="all">All clients</option>
-                <option value="active">Active clients</option>
-                <option value="archived">Archived clients</option>
-              </select>
+
+        <!-- Dashboard: overview cards and every course record in one place -->
+        <section data-page="dashboard" aria-labelledby="dashboard-title">
+          <header class="page-head">
+            <div>
+              <h1 id="dashboard-title">Course status &amp; payments</h1>
+              <p id="dashboard-sub" class="page-sub"></p>
             </div>
-            <div id="directory-list"></div>
-          </div>
-        </section>
-        <section data-page="courses" hidden>
-          <div class="section-switch">
-            <a href="#courses" aria-current="page">Course history</a><a href="#records">Individual records</a>
-          </div>
-          <div id="history-stats"></div>
-          <div class="panel library">
-            <div class="panel-tools">
-              <div class="search-control">
-                <svg class="icon"><use href="#i-search" /></svg
-                ><input
-                  id="library-search"
-                  type="search"
-                  aria-label="Search course history"
-                  placeholder="Find a course or client"
-                />
-              </div>
-              <select id="library-scope" aria-label="Course history filter">
-                <option value="all">All course codes</option>
-                <option value="completed">Completed at least once</option>
-                <option value="repeated">Completed more than once</option>
-              </select>
+            <div class="head-actions">
+              <label class="semester-pick">
+                <span class="sr-only">Semester</span>
+                <svg class="icon" aria-hidden="true"><use href="#i-calendar" /></svg>
+                <select id="semester-selector"></select>
+              </label>
+              <button class="button button-outline" data-action="grade-scale">
+                <svg class="icon" aria-hidden="true"><use href="#i-award" /></svg><span>CGPA scale</span>
+              </button>
+              <button class="button button-primary" data-action="add-course">
+                <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg><span>Add course</span>
+              </button>
             </div>
-            <div id="history-list"></div>
-          </div>
-        </section>
-        <section data-page="calendar" hidden><div class="calendar-grid" id="calendar-page"></div></section>
-        <section data-page="records" hidden>
-          <div class="section-switch">
-            <a href="#courses">Course history</a><a href="#records" aria-current="page">Individual records</a>
-          </div>
-          <div id="client-overview" class="client-overview" hidden></div>
-          <div class="record-scope">
-            <label>Client<select id="record-client"></select></label
-            ><label>Semester<select id="semester-selector"></select></label>
+          </header>
+
+          <div class="tabbar">
+            <div id="client-tabs" class="client-tabs" role="navigation" aria-label="Clients"></div>
             <div class="view-switch" role="group" aria-label="Record layout">
               <button data-view="table" aria-label="Table view" title="Table view" aria-pressed="true">
-                <svg class="icon"><use href="#i-table" /></svg></button
-              ><button data-view="cards" aria-label="Card view" title="Card view" aria-pressed="false">
-                <svg class="icon"><use href="#i-grid" /></svg></button
-              ><button
-                data-view="groups"
-                aria-label="Group by client"
-                title="Group by client"
-                aria-pressed="false"
-              >
-                <svg class="icon"><use href="#i-users" /></svg>
+                <svg class="icon" aria-hidden="true"><use href="#i-list" /></svg>
+              </button>
+              <button data-view="cards" aria-label="Card view" title="Card view" aria-pressed="false">
+                <svg class="icon" aria-hidden="true"><use href="#i-grid" /></svg>
+              </button>
+              <button data-view="groups" aria-label="Group by client" title="Group by client" aria-pressed="false">
+                <svg class="icon" aria-hidden="true"><use href="#i-layers" /></svg>
               </button>
             </div>
           </div>
-          <div id="record-metrics" class="record-metrics"></div>
-          <div class="record-filters">
+
+          <div id="client-overview" class="client-overview" hidden></div>
+          <div id="dashboard-cards" class="cards"></div>
+
+          <div class="filters">
             <div class="search-control">
-              <svg class="icon"><use href="#i-search" /></svg
-              ><input id="search" type="search" aria-label="Search records" placeholder="Search records" />
+              <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
+              <input id="search" type="search" aria-label="Search courses" placeholder="Search course or client…" />
             </div>
-            <details class="advanced">
-              <summary>Filters</summary>
-              <div class="filter-list">
-                <label>Session<select id="filter-term" data-filter="term"></select></label
-                ><label>Year<select id="filter-year" data-filter="year"></select></label
-                ><label>Status<select id="filter-status" data-filter="status"></select></label
-                ><label>Grade<select id="filter-grade" data-filter="grade"></select></label
-                ><label>Payment<select id="filter-payment" data-filter="paymentStatus"></select></label
-                ><label>Paid to Fahad<select id="filter-fahad" data-filter="paidToFahad"></select></label>
-              </div>
-            </details>
-            <button id="clear-filters" class="text-button" hidden>Clear filters</button
-            ><span id="result-count" class="result-count" role="status"></span>
+            <div class="filter-group">
+              <span class="filter-label" id="term-label">Term</span>
+              <div id="term-chips" class="segmented" role="group" aria-labelledby="term-label"></div>
+            </div>
+            <label class="filter-group">
+              <span class="filter-label">Status</span>
+              <select id="filter-status" data-filter="status"></select>
+            </label>
+            <label class="filter-group">
+              <span class="filter-label">Grade</span>
+              <select id="filter-grade" data-filter="grade"></select>
+            </label>
+            <label class="filter-group">
+              <span class="filter-label">Payment</span>
+              <select id="filter-payment" data-filter="paymentStatus"></select>
+            </label>
+            <label class="filter-group">
+              <span class="filter-label">To Fahad</span>
+              <select id="filter-fahad" data-filter="paidToFahad"></select>
+            </label>
+            <div class="filter-end">
+              <button id="clear-filters" class="text-button" hidden>Clear filters</button>
+              <span id="result-count" class="result-count" role="status"></span>
+            </div>
           </div>
+
           <div id="bulk-toolbar" class="bulk-toolbar" hidden>
-            <strong id="selection-count"></strong
-            ><label
-              >Set status
-              <select id="bulk-status"></select></label
-            ><button id="apply-bulk" class="button button-outline">Apply</button
-            ><button id="delete-bulk" class="button button-danger">Delete selected</button
-            ><button id="clear-selection" class="text-button">Cancel</button>
+            <strong id="selection-count"></strong>
+            <label>Set status <select id="bulk-status"></select></label>
+            <button id="apply-bulk" class="button button-outline button-small">Apply</button>
+            <button id="delete-bulk" class="button button-danger button-small">Delete selected</button>
+            <button id="clear-selection" class="text-button">Cancel</button>
           </div>
           <div id="course-results" class="course-results" tabindex="-1"></div>
         </section>
-        <footer class="page-footer">
-          <span>Course Ledger</span>
-          <div class="backup-actions">
-            <button class="text-button" id="import-button">
-              <svg class="icon"><use href="#i-upload" /></svg>Import records</button
-            ><button class="text-button" id="export-button">
-              <svg class="icon"><use href="#i-download" /></svg>Export backup</button
-            ><input type="file" id="import-file" accept="application/json,.json" hidden />
+
+        <section data-page="clients" aria-labelledby="clients-title" hidden>
+          <header class="page-head">
+            <div>
+              <h1 id="clients-title">Clients</h1>
+              <p class="page-sub">Open a client to see every course across all semesters.</p>
+            </div>
+            <div class="head-actions">
+              <button class="button button-primary" data-action="add-client">
+                <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg><span>Add client</span>
+              </button>
+            </div>
+          </header>
+          <div class="panel">
+            <div class="panel-tools">
+              <div class="search-control">
+                <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
+                <input id="client-search" type="search" aria-label="Search clients" placeholder="Search clients…" />
+              </div>
+              <div id="client-scope" class="segmented" role="group" aria-label="Client filter">
+                <button type="button" data-scope="active" aria-pressed="true">Active</button>
+                <button type="button" data-scope="archived" aria-pressed="false">Archived</button>
+                <button type="button" data-scope="all" aria-pressed="false">All</button>
+              </div>
+            </div>
+            <div id="directory-list" class="directory"></div>
           </div>
-        </footer>
+        </section>
+
+        <section data-page="courses" aria-labelledby="courses-title" hidden>
+          <header class="page-head">
+            <div>
+              <h1 id="courses-title">Course history</h1>
+              <p class="page-sub">Every attempt across all clients and semesters, grouped by course code.</p>
+            </div>
+          </header>
+          <div id="history-stats"></div>
+          <div class="panel">
+            <div class="panel-tools">
+              <div class="search-control">
+                <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
+                <input id="library-search" type="search" aria-label="Search course history" placeholder="Find a course or client…" />
+              </div>
+              <div id="library-scope" class="segmented" role="group" aria-label="Course history filter">
+                <button type="button" data-scope="all" aria-pressed="true">All codes</button>
+                <button type="button" data-scope="completed" aria-pressed="false">Completed</button>
+                <button type="button" data-scope="repeated" aria-pressed="false">Completed more than once</button>
+              </div>
+            </div>
+            <div id="history-list" class="history"></div>
+          </div>
+        </section>
+
+        <section data-page="calendar" aria-labelledby="calendar-page-title" hidden>
+          <header class="page-head">
+            <div>
+              <h1 id="calendar-page-title">Academic calendar</h1>
+              <p class="page-sub">UMPI YourPace sessions and deadlines.</p>
+            </div>
+            <div class="head-actions">
+              <button class="button button-outline" data-action="calendar">
+                <svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg><span>Manage dates</span>
+              </button>
+            </div>
+          </header>
+          <div id="calendar-page"></div>
+        </section>
       </main>
     </div>
-    <dialog id="account-dialog" class="dialog" aria-labelledby="account-title">
+
+    <dialog id="account-dialog" class="dialog dialog-narrow" aria-labelledby="account-title">
       <div class="dialog-heading">
-        <h2 id="account-title">Workspace account</h2>
-        <button class="icon-button dialog-close" data-close="account-dialog" aria-label="Close account">
-          ×
+        <div><h2 id="account-title">Workspace account</h2><p id="account-info"></p></div>
+        <button class="icon-button" data-close="account-dialog" aria-label="Close account">
+          <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
         </button>
       </div>
-      <p id="account-info"></p>
       <div class="dialog-footer">
         <button class="button button-outline" data-account-exit>Sign out</button>
       </div>
     </dialog>
 
-    <dialog id="grade-dialog" class="dialog grade-dialog" aria-labelledby="grade-title">
+    <dialog id="grade-dialog" class="dialog" aria-labelledby="grade-title">
       <div class="dialog-heading">
-        <span class="dialog-icon"
-          ><svg class="icon" aria-hidden="true"><use href="#i-award" /></svg
-        ></span>
-        <div>
-          <h2 id="grade-title">Letter Grade &amp; CGPA Scale</h2>
-          <p>Grade values for three-credit courses</p>
-        </div>
-        <button class="icon-button dialog-close" data-close="grade-dialog" aria-label="Close grade scale">
+        <div><h2 id="grade-title">Letter grade &amp; CGPA scale</h2><p>Grade values for three-credit courses</p></div>
+        <button class="icon-button" data-close="grade-dialog" aria-label="Close grade scale">
           <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
         </button>
       </div>
-      <div class="grade-table-wrap">
-        <table class="grade-table">
-          <thead>
-            <tr>
-              <th>Letter<br />grade</th>
-              <th>Grade value (per<br />credit)</th>
-              <th>Total quality points (3<br />credits)</th>
-            </tr>
-          </thead>
-          <tbody id="grade-rows"></tbody>
-        </table>
-      </div>
-      <section class="cgpa-explanation">
-        <h3>
-          <svg class="icon" aria-hidden="true"><use href="#i-calc" /></svg>How CGPA is calculated
-        </h3>
+      <table class="grade-table">
+        <thead><tr><th>Letter grade</th><th>Value per credit</th><th>Quality points (3 credits)</th></tr></thead>
+        <tbody id="grade-rows"></tbody>
+      </table>
+      <div class="formula-box">
         <p>
-          Each degree course accounts for <strong>3 credits</strong>. Grades on this scale count toward CGPA.
-          An A+ is kept as recorded and has no assigned value on this scale.
+          Each degree course counts for <strong>3 credits</strong>. An A+ is kept as recorded and has no value
+          on this scale, so it is left out of CGPA.
         </p>
-        <div class="formula">CGPA = Total Quality Points ÷ (Graded Degree Courses × 3)</div>
-      </section>
+        <code>CGPA = Total quality points ÷ (Graded courses × 3)</code>
+      </div>
       <div class="dialog-footer">
-        <span>Current Average: <strong id="current-cgpa"></strong></span
-        ><button class="button button-primary button-small" data-close="grade-dialog">Close</button>
+        <span>Current average: <strong id="current-cgpa"></strong></span>
+        <button class="button button-primary button-small" data-close="grade-dialog">Close</button>
       </div>
     </dialog>
 
-    <dialog id="course-dialog" class="dialog course-dialog" aria-labelledby="course-dialog-title">
+    <dialog id="course-dialog" class="dialog" aria-labelledby="course-dialog-title">
       <form id="course-form">
         <div class="dialog-heading">
-          <span class="dialog-icon"
-            ><svg class="icon" aria-hidden="true"><use href="#i-book" /></svg
-          ></span>
-          <div>
-            <h2 id="course-dialog-title">Add Course</h2>
-            <p>One record per course attempt.</p>
-          </div>
-          <button
-            type="button"
-            class="icon-button dialog-close"
-            data-close="course-dialog"
-            aria-label="Close course form"
-          >
+          <div><h2 id="course-dialog-title">Add course</h2><p>One record per course attempt.</p></div>
+          <button type="button" class="icon-button" data-close="course-dialog" aria-label="Close course form">
             <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
           </button>
         </div>
         <div class="form-grid">
-          <label
-            >Course ID <span class="required">*</span
-            ><input
-              name="course"
-              id="course-code"
-              placeholder="e.g. OLS 500"
-              required
-              maxlength="60"
-              autocomplete="off"
-          /></label>
-          <label
-            >Client <span class="required">*</span
-            ><select name="student" id="course-student" required></select
-          ></label>
+          <label>Course ID <span class="required">*</span>
+            <input name="course" id="course-code" placeholder="e.g. OLS 500" required maxlength="60" autocomplete="off" />
+          </label>
+          <label>Client <span class="required">*</span><select name="student" id="course-student" required></select></label>
           <label>Course name<input name="title" maxlength="160" placeholder="Not set" /></label>
-          <label>Instructor name<input name="instructor" maxlength="120" placeholder="Not set" /></label>
+          <label>Instructor<input name="instructor" maxlength="120" placeholder="Not set" /></label>
           <label>Term<select name="term" id="course-term"></select></label>
-          <label
-            >Year<input
-              name="year"
-              id="course-year"
-              type="number"
-              min="2000"
-              max="2100"
-              step="1"
-              placeholder="Not set"
-          /></label>
+          <label>Year<input name="year" id="course-year" type="number" min="2000" max="2100" step="1" placeholder="Not set" /></label>
           <label>Status<select name="status" id="course-status"></select></label>
           <label>Grade<select name="grade" id="course-grade"></select></label>
           <label>Payment status<select name="paymentStatus" id="course-payment"></select></label>
-          <label
-            >Course rate ($)<input
-              name="paymentAmount"
-              id="course-rate"
-              type="number"
-              min="0"
-              max="100000000"
-              step="0.01"
-              placeholder="Not set"
-              inputmode="decimal" /><span id="course-rate-hint" class="field-help"></span
-          ></label>
+          <label>Course rate ($)
+            <input name="paymentAmount" id="course-rate" type="number" min="0" max="100000000" step="0.01" placeholder="Not set" inputmode="decimal" />
+            <span id="course-rate-hint" class="field-help"></span>
+          </label>
           <label>Paid to Fahad<select name="paidToFahad" id="course-fahad"></select></label>
         </div>
         <section id="course-history" class="course-history" hidden></section>
         <p id="form-error" class="form-error" role="alert" hidden></p>
         <div class="dialog-footer">
-          <button type="button" id="delete-current-course" class="button button-danger" hidden>
-            Delete record</button
-          ><button type="button" class="button button-outline" data-close="course-dialog">Cancel</button
-          ><button type="submit" class="button button-primary" id="course-submit">Add Course</button>
+          <button type="button" id="delete-current-course" class="button button-danger" hidden>Delete record</button>
+          <button type="button" class="button button-outline" data-close="course-dialog">Cancel</button>
+          <button type="submit" class="button button-primary" id="course-submit">Add course</button>
         </div>
       </form>
     </dialog>
 
-    <dialog id="client-dialog" class="dialog client-dialog" aria-labelledby="client-title">
+    <dialog id="client-dialog" class="dialog" aria-labelledby="client-title">
       <form id="client-form">
         <div class="dialog-heading">
-          <span class="dialog-icon"
-            ><svg class="icon" aria-hidden="true"><use href="#i-user" /></svg
-          ></span>
-          <div>
-            <h2 id="client-title">Add Client</h2>
-            <p>Set defaults for this client’s new courses.</p>
-          </div>
-          <button
-            type="button"
-            class="icon-button dialog-close"
-            data-close="client-dialog"
-            aria-label="Close client form"
-          >
+          <div><h2 id="client-title">Add client</h2><p>Defaults apply when you add a course for this client.</p></div>
+          <button type="button" class="icon-button" data-close="client-dialog" aria-label="Close client form">
             <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
           </button>
         </div>
         <div class="form-grid">
-          <label class="full-width"
-            >Client name <span class="required">*</span
-            ><input
-              id="client-name"
-              name="name"
-              required
-              maxlength="60"
-              placeholder="Enter client name"
-              autocomplete="off"
-          /></label>
-          <label
-            >Degree level<select id="client-degree" name="degree">
-              <option value="">Not set</option>
-              <option value="Bachelor">Bachelor’s</option>
-              <option value="Master">Master’s</option>
-            </select></label
-          >
-          <label
-            >Default year<input
-              id="client-year"
-              name="year"
-              type="number"
-              min="2000"
-              max="2100"
-              step="1"
-              placeholder="Not set"
-              inputmode="numeric"
-          /></label>
-          <label class="full-width"
-            >Rate per course ($)<input
-              id="client-rate"
-              name="rate"
-              type="number"
-              min="0"
-              max="100000000"
-              step="0.01"
-              placeholder="e.g. 120"
-              inputmode="decimal"
-          /></label>
+          <label class="full-width">Client name <span class="required">*</span>
+            <input id="client-name" name="name" required maxlength="60" placeholder="Enter client name" autocomplete="off" />
+          </label>
+          <label>Degree level
+            <select id="client-degree" name="degree">
+              <option value="">Not set</option><option value="Bachelor">Bachelor’s</option><option value="Master">Master’s</option>
+            </select>
+          </label>
+          <label>Default year<input id="client-year" name="year" type="number" min="2000" max="2100" step="1" placeholder="Not set" inputmode="numeric" /></label>
+          <label class="full-width">Rate per course ($)
+            <input id="client-rate" name="rate" type="number" min="0" max="100000000" step="0.01" placeholder="e.g. 120" inputmode="decimal" />
+          </label>
         </div>
-        <fieldset class="client-terms" aria-describedby="client-terms-hint">
+        <fieldset class="client-terms">
           <legend>Terms</legend>
-          <p id="client-terms-hint" class="field-help">
-            Select all terms this client will attend. You can change them later.
-          </p>
-          <div id="client-terms" class="client-term-options"></div>
+          <div id="client-terms" class="chip-options"></div>
         </fieldset>
-        <p class="form-note">These defaults apply when you add a course.</p>
         <fieldset class="color-picker">
-          <legend>Client color</legend>
+          <legend>Color</legend>
           <div id="client-colors"></div>
         </fieldset>
         <p id="client-error" class="form-error" role="alert" hidden></p>
         <div class="dialog-footer">
-          <button type="button" class="button button-outline" data-close="client-dialog">Cancel</button
-          ><button type="submit" id="client-submit" class="button button-primary">Add Client</button>
+          <button type="button" class="button button-outline" data-close="client-dialog">Cancel</button>
+          <button type="submit" id="client-submit" class="button button-primary">Add client</button>
         </div>
       </form>
     </dialog>
 
-    <dialog id="calendar-dialog" class="dialog course-dialog" aria-labelledby="calendar-title">
+    <dialog id="calendar-dialog" class="dialog" aria-labelledby="calendar-title">
       <div class="dialog-heading">
-        <span class="dialog-icon"
-          ><svg class="icon" aria-hidden="true"><use href="#i-calendar" /></svg
-        ></span>
-        <div>
-          <h2 id="calendar-title">Semester dates</h2>
-          <p>UMPI YourPace · Fall 2024 through summer 2027.</p>
-        </div>
-        <button
-          type="button"
-          class="icon-button dialog-close"
-          data-close="calendar-dialog"
-          aria-label="Close semester dates"
-        >
+        <div><h2 id="calendar-title">Semester dates</h2><p>Edit a semester or add a new one.</p></div>
+        <button type="button" class="icon-button" data-close="calendar-dialog" aria-label="Close semester dates">
           <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
         </button>
       </div>
       <div id="calendar-list" class="calendar-list"></div>
       <form id="calendar-form">
         <div class="form-grid">
-          <label
-            >Semester<select id="calendar-name" name="name">
-              <option>Spring</option>
-              <option>Summer</option>
-              <option>Fall</option>
-            </select></label
-          >
-          <label
-            >Year<input id="calendar-year" name="year" type="number" required min="2000" max="2100"
-          /></label>
-          <label
-            ><span id="session-1-start-label">Spring-1 starts</span><input type="date" name="start1" required
-          /></label>
-          <label
-            ><span id="session-1-end-label">Spring-1 ends</span><input type="date" name="end1" required
-          /></label>
-          <label
-            ><span id="session-2-start-label">Spring-2 starts</span><input type="date" name="start2" required
-          /></label>
-          <label
-            ><span id="session-2-end-label">Spring-2 ends</span><input type="date" name="end2" required
-          /></label>
+          <label>Semester
+            <select id="calendar-name" name="name"><option>Spring</option><option>Summer</option><option>Fall</option></select>
+          </label>
+          <label>Year<input id="calendar-year" name="year" type="number" required min="2000" max="2100" /></label>
+          <label><span id="session-1-start-label">Spring-1 starts</span><input type="date" name="start1" required /></label>
+          <label><span id="session-1-end-label">Spring-1 ends</span><input type="date" name="end1" required /></label>
+          <label><span id="session-2-start-label">Spring-2 starts</span><input type="date" name="start2" required /></label>
+          <label><span id="session-2-end-label">Spring-2 ends</span><input type="date" name="end2" required /></label>
         </div>
         <p id="calendar-error" class="form-error" role="alert" hidden></p>
         <div class="dialog-footer">
-          <button type="button" class="button button-outline" id="calendar-clear">New semester</button
-          ><button type="submit" class="button button-primary">Save Dates</button>
+          <button type="button" class="button button-outline" id="calendar-clear">New semester</button>
+          <button type="submit" class="button button-primary">Save dates</button>
         </div>
       </form>
     </dialog>
 
-    <dialog id="confirm-dialog" class="dialog confirm-dialog" aria-labelledby="confirm-title">
+    <dialog id="confirm-dialog" class="dialog dialog-narrow" aria-labelledby="confirm-title">
       <h2 id="confirm-title"></h2>
       <p id="confirm-message"></p>
       <div class="dialog-footer">
-        <button class="button button-outline" data-close="confirm-dialog">Cancel</button
-        ><button id="confirm-action" class="button button-primary"></button>
+        <button class="button button-outline" data-close="confirm-dialog">Cancel</button>
+        <button id="confirm-action" class="button button-primary"></button>
       </div>
     </dialog>
 

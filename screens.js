@@ -1,167 +1,278 @@
-import { metrics } from './model.js';
+import { metrics, GRADES } from './model.js';
 import { courseGroups, sessionAgenda } from './workspace.js';
-import { esc, icon, countLabel, dateText, termLabel, periodLabel, initials } from './ui.js';
+import { esc, icon, countLabel, dateText, periodLabel, initials, money } from './ui.js';
 
-const href = (page, params = {}) =>
-  '#' + page + (Object.keys(params).length ? '?' + new URLSearchParams(params) : '');
-const arrowLink = (label, url) =>
-  `<a class="arrow-link" href="${esc(url)}">${esc(label)} ${icon('arrow')}</a>`;
-const tag = (label, tone = '') => `<span class="pill ${tone}">${esc(label)}</span>`;
-const panelTitle = (title, action = '') => `<div class="panel-title"><h2>${esc(title)}</h2>${action}</div>`;
-const sessionName = (s) => `${s.season} ${s.year} · Session ${s.term.slice(-1)}`;
-const sessionHref = (s) => href('records', { semester: s.semester, term: s.term });
-const daysApart = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
-const relative = (today, date) =>
-  daysApart(today, date) === 0
-    ? 'Today'
-    : daysApart(today, date) === 1
-      ? 'Tomorrow'
-      : `In ${daysApart(today, date)} days`;
+const SEASON_ORDER = { Spring: 0, Summer: 1, Fall: 2 };
+export const daysApart = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+const pct = (part, whole) => (whole ? Math.round((part / whole) * 100) : 0);
+const relative = (today, date) => {
+  const days = daysApart(today, date);
+  return days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`;
+};
+const dot = (color = 'neutral') => `<i class="dot ${esc(color)}" aria-hidden="true"></i>`;
+const plain = (value) => (value ? money(value) : '$0');
 
-function stat(label, value, detail, symbol) {
-  return `<article class="stat"><div class="stat-label">${icon(symbol)} ${esc(label)}</div><strong>${esc(value)}</strong><small>${esc(detail)}</small></article>`;
+/** Build a dashboard link. `semester` undefined keeps the default semester. */
+export function dashHref({ client, semester, term } = {}) {
+  const params = new URLSearchParams();
+  if (client && client !== 'all') params.set('client', client);
+  if (semester) params.set('semester', semester);
+  if (term) params.set('term', term);
+  return '#dashboard' + (params.size ? '?' + params : '');
 }
-function dateTile(date) {
-  return `<time class="date-tile" datetime="${date}"><small>${dateText(date, { month: 'short' })}</small><b>${Number(date.slice(-2))}</b></time>`;
+export const termShort = (term) =>
+  !term ? 'No term' : term.includes('-') ? term.replace('-', ' ') : `${term} · no session`;
+export const academicYear = (semester) => (semester.name === 'Fall' ? semester.year : semester.year - 1);
+
+function card(title, symbol, tone, figure, body, extra = '') {
+  return `<article class="card">
+    <header class="card-head"><h2>${title}${extra}</h2><span class="card-icon ${tone}">${icon(symbol)}</span></header>
+    <div class="card-figure">${figure}</div>
+    <div class="card-body">${body}</div>
+  </article>`;
 }
-function currentPanel(state, agenda, today) {
-  const { current, previous, next } = agenda;
-  const rows = current ? state.courses.filter((c) => c.year === current.year && c.term === current.term) : [];
-  const stats = metrics(rows);
-  let title = 'Between sessions',
-    description = previous
-      ? `${sessionName(previous)} ended ${dateText(previous.end)}.`
-      : 'The first scheduled session is still ahead.';
-  if (current) {
-    title = `${current.season} ${current.year}`;
-    description = `Session ${current.term.slice(-1)} · ${dateText(current.start)} – ${dateText(current.end)}`;
-  } else if (!next && !previous) {
-    title = 'Calendar is empty';
-    description = 'Add semester dates to track your sessions.';
+function list(items, empty) {
+  return items.length ? `<ul class="card-list">${items.join('')}</ul>` : `<p class="card-empty">${esc(empty)}</p>`;
+}
+const more = (count, noun) =>
+  count > 0 ? `<li class="card-more">+${countLabel(count, noun)} more</li>` : '';
+function bar(label, right, percent, tone = '') {
+  return `<li class="bar-row ${tone}">
+    <div class="bar-label"><span>${label}</span><span class="bar-value">${right}</span></div>
+    <div class="bar" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, percent))}%"></i></div>
+  </li>`;
+}
+
+function periodGroups(rows, semester) {
+  const groups = new Map();
+  for (const row of rows) {
+    let key, label, order;
+    if (semester) {
+      key = row.term || '';
+      label = termShort(row.term);
+      const index = semester.sessions.findIndex((s) => s.term === row.term);
+      order = index >= 0 ? index : row.term ? 5 : 9;
+    } else {
+      const season = row.term ? row.term.split('-')[0] : '';
+      key = season && row.year ? season + row.year : '';
+      label = key ? `${season} ${row.year}` : 'Not scheduled';
+      order = key ? -(row.year * 10 + (SEASON_ORDER[season] ?? 0)) : 1e9;
+    }
+    if (!groups.has(key)) groups.set(key, { key, label, order, total: 0, done: 0 });
+    const group = groups.get(key);
+    group.total++;
+    if (row.status === 'Completed') group.done++;
   }
-  const sessionFoot = current
-    ? `${countLabel(rows.length, 'course')} scheduled · ${stats.completed} completed`
-    : next
-      ? `${countLabel(daysApart(today, next.start), 'day')} until the next session`
-      : 'No upcoming session on the calendar';
-  const percent = current
-    ? Math.min(
-        100,
-        Math.round(
-          ((daysApart(current.start, today) + 1) / (daysApart(current.start, current.end) + 1)) * 100
-        )
-      )
-    : 0;
-  return `<article class="current-panel">
-    <span class="topo" aria-hidden="true"></span><div class="current-content"><div class="hero-label"><span class="signal"></span> Current session</div>
-    <h2>${esc(title)}</h2><p>${esc(description)}</p>${current ? `<div class="time-track" role="meter" aria-label="Session elapsed" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100"><i style="width:${percent}%"></i></div>` : ''}
-    <div class="hero-foot"><span>${esc(sessionFoot)}</span>${arrowLink(current ? 'View courses' : 'Calendar', current ? sessionHref(current) : '#calendar')}</div></div></article>`;
+  return [...groups.values()].sort((a, b) => a.order - b.order);
 }
-function nextPanel(state, next) {
-  if (!next)
-    return `<article class="next-panel"><div class="section-label">${icon('calendar')} Up next</div><h2>No session scheduled</h2><p>Add the next semester when its dates are available.</p>${arrowLink('Open calendar', '#calendar')}</article>`;
-  const rows = state.courses.filter((row) => row.year === next.year && row.term === next.term);
-  return `<article class="next-panel"><div class="section-label">${icon('calendar')} Up next</div><div class="next-date">${dateTile(next.start)}<div><h2>${next.season} ${next.year}</h2><p>Session ${next.term.slice(-1)} · ${dateText(next.start)} – ${dateText(next.end)}</p></div></div><div class="next-foot"><span>${countLabel(rows.length, 'course')} scheduled</span>${arrowLink('View courses', sessionHref(next))}</div></article>`;
+
+function sessionRows(semester, agenda) {
+  if (semester)
+    return semester.sessions.map((s) => ({ ...s, season: semester.name, year: semester.year, semester: semester.id }));
+  return [agenda.current || agenda.previous, agenda.next].filter(Boolean);
 }
-function workProgress(rows) {
+function sessionRow(session, today) {
+  const label = `${session.season} ${session.term.slice(-1)}`;
+  const range = `${dateText(session.start)} – ${dateText(session.end)}`;
+  if (today < session.start)
+    return bar(
+      `${esc(label)} <small>${range}</small>`,
+      `<span class="chip">Starts ${dateText(session.start)}</span>`,
+      0,
+      'is-upcoming'
+    );
+  if (today > session.end)
+    return bar(`${esc(label)} <small>${range}</small>`, `<span class="chip muted">Ended ${dateText(session.end)}</span>`, 100, 'is-ended');
+  const left = daysApart(today, session.end);
+  const weeks = Math.floor(left / 7);
+  const remaining =
+    left === 0 ? 'Ends today' : weeks >= 1 ? `${countLabel(weeks, 'week')} · ${countLabel(left, 'day')} left` : `${countLabel(left, 'day')} left`;
+  const elapsed = pct(daysApart(session.start, today) + 1, daysApart(session.start, session.end) + 1);
+  return bar(`${esc(label)} <small>${range}</small>`, `<span class="chip accent">${remaining}</span>`, elapsed, 'is-current');
+}
+function nextDate(agenda, today) {
+  const event = agenda.events[0];
+  if (!event) return '<p class="next-date">No future dates on the calendar.</p>';
+  const labels = agenda.events.filter((e) => e.date === event.date && e.term === event.term).map((e) => e.label);
+  return `<p class="next-date">${icon('calendar')}<span><b>${esc([...new Set(labels)].join(' · '))}</b> ${esc(
+    termShort(event.term)
+  )} · ${dateText(event.date)}</span><em>${relative(today, event.date)}</em></p>`;
+}
+
+/**
+ * The four overview cards. `rows` are the courses in the current tab and semester,
+ * `clients` the clients shown in the tab bar, `allCourses` every record (for CGPA).
+ */
+export function renderCards({ rows, clients, selected, allCourses, semester, semesterParam, calendar, today }) {
   const data = metrics(rows);
-  const buckets = [
-    ['Completed', data.completed, 'done'],
-    ['In progress', data.inProgress, 'active'],
-    [
-      'Planned or registered',
-      rows.filter((r) => r.status === 'Planned' || r.status === 'Registered').length,
-      'plan',
-    ],
-    ['Status unrecorded', rows.filter((r) => !r.status).length, 'unknown'],
-  ];
-  return `<article class="panel">${panelTitle('Course progress', arrowLink('Courses', '#courses'))}<div class="progress-caption"><strong>${data.completed}<small> / ${rows.length}</small></strong><span>records completed</span></div>
-    <div class="stacked-bar" aria-hidden="true">${buckets
-      .filter(([, value]) => value)
-      .map(([, value, cls]) => `<i class="${cls}" style="flex:${value}"></i>`)
-      .join('')}</div>
-    <ul class="legend-list">${buckets.map(([label, value, cls]) => `<li><span><i class="legend-dot ${cls}"></i>${label}</span><strong>${value}</strong></li>`).join('')}</ul></article>`;
-}
-function agendaPanel(events, today) {
-  const dates = new Map();
-  for (const event of events) {
-    const key = event.term + event.date;
-    if (dates.has(key)) dates.get(key).label += ' · ' + event.label;
-    else dates.set(key, { ...event });
+  const agenda = sessionAgenda(calendar, today);
+  const single = selected !== 'all' ? clients.find((c) => c.name === selected) : null;
+  const tabHref = (name) => dashHref({ client: name, semester: semesterParam });
+  const byClient = (name) => rows.filter((row) => row.student === name);
+  const shown = clients.filter((c) => byClient(c.name).length).slice(0, 4);
+  const hidden = clients.filter((c) => byClient(c.name).length).length - shown.length;
+
+  // 1 · Degree courses and CGPA
+  let degreeBody;
+  if (single) {
+    const clientRows = allCourses.filter((row) => row.student === single.name);
+    const all = metrics(clientRows);
+    const aPlus = clientRows.filter((row) => row.grade === 'A+').length;
+    degreeBody = list(
+      [
+        `<li><span>Cumulative GPA</span><span class="badge">${all.cgpa?.toFixed(2) ?? 'Not graded'}</span></li>`,
+        `<li><span>Graded courses</span><b>${all.graded}${aPlus ? ` <small>+ ${aPlus} A+</small>` : ''} <small>of ${clientRows.length}</small></b></li>`,
+        `<li><span>Credits completed</span><b>${all.completed * 3}</b></li>`,
+      ],
+      ''
+    );
+  } else {
+    degreeBody = list(
+      [
+        ...shown.map((client) => {
+          const cgpa = metrics(allCourses.filter((row) => row.student === client.name)).cgpa;
+          return `<li><a href="${esc(tabHref(client.name))}">${dot(client.color)}${esc(client.name)}</a><span class="badge">${
+            cgpa == null ? 'Not graded' : cgpa.toFixed(2) + ' CGPA'
+          }</span></li>`;
+        }),
+        more(hidden, 'client'),
+      ],
+      'No courses in this view yet.'
+    );
   }
-  const rows = [...dates.values()].slice(0, 4);
-  return `<article class="panel">${panelTitle('Upcoming dates', arrowLink('Calendar', '#calendar'))}${rows.length ? `<ol class="agenda-list">${rows.map((e) => `<li>${dateTile(e.date)}<div><strong>${esc(e.label)}</strong><small>${esc(termLabel(e.term))} · ${e.year}</small></div><span>${relative(today, e.date)}</span></li>`).join('')}</ol>` : '<p class="quiet">No future dates recorded. Add a semester in Calendar.</p>'}</article>`;
-}
-function scheduledWork(state, agenda) {
-  const sessions = [agenda.current, agenda.next].filter(Boolean);
-  const periods = new Set(sessions.map((s) => s.season + s.year));
-  const unscheduled = state.courses.filter((row) => periods.has(row.term + row.year));
-  const lists = sessions
-    .map((session) => {
-      const rows = state.courses.filter((row) => row.year === session.year && row.term === session.term);
-      if (!rows.length) return '';
-      const items = rows
-        .slice(0, 4)
-        .map(
-          (row) =>
-            `<button class="work-row" data-edit="${row.id}"><b>${esc(row.course)}</b><span>${esc(row.student)}</span><small>${esc(row.status || 'Status unrecorded')}</small></button>`
-        )
-        .join('');
-      return `<div class="work-group"><div class="panel-title"><h3>${esc(sessionName(session))}</h3>${arrowLink(countLabel(rows.length, 'record'), sessionHref(session))}</div>${items}</div>`;
-    })
-    .join('');
-  const unassigned = [...periods]
-    .map((period) => {
-      const rows = unscheduled.filter((row) => row.term + row.year === period);
-      if (!rows.length) return '';
-      const { term, year } = rows[0],
-        session = sessions.find((s) => s.season === term && s.year === year);
-      return `<p class="unscheduled">${arrowLink(countLabel(rows.length, 'record') + ' in ' + term + ' ' + year + ' awaiting a session', href('records', { semester: session.semester, term }))}</p>`;
-    })
-    .join('');
-  return lists || unassigned
-    ? `<article class="panel work-panel">${panelTitle('Scheduled coursework')}${lists}${unassigned}</article>`
-    : '';
+  const clientCount = clients.filter((c) => byClient(c.name).length).length;
+  const degree = card(
+    'Degree courses',
+    'book',
+    'accent',
+    `<strong>${data.total}</strong><span class="card-note">${
+      single ? esc(single.degree ? single.degree + '’s degree' : 'Degree not set') : countLabel(clientCount, 'client')
+    }</span>`,
+    degreeBody
+  );
+
+  // 2 · Completion by session or semester
+  const groups = periodGroups(rows, semester);
+  const completed = card(
+    'Completed',
+    'check',
+    'good',
+    `<strong class="good">${data.completed}</strong><span class="chip good">${pct(data.completed, data.total)}% of ${data.total}</span>`,
+    list(
+      [
+        ...groups.slice(0, 3).map((g) => bar(esc(g.label), `<b>${g.done}</b>/${g.total} <em>${pct(g.done, g.total)}%</em>`, pct(g.done, g.total))),
+        more(groups.length - 3, 'period'),
+      ],
+      'Nothing recorded yet.'
+    )
+  );
+
+  // 3 · In progress, session timing, next important date
+  const sessions = sessionRows(semester, agenda);
+  const live = sessions.find((s) => s.start <= today && today <= s.end);
+  const planned = rows.filter((row) => row.status === 'Planned' || row.status === 'Registered').length;
+  const progress = card(
+    'In progress',
+    'clock',
+    'warm',
+    `<strong class="warm">${data.inProgress}</strong><span class="card-note">${planned} planned</span>`,
+    list(sessions.map((s) => sessionRow(s, today)), 'No sessions on the calendar.') + nextDate(agenda, today),
+    live ? ` <span class="chip warm">${esc(live.season)} ${live.term.slice(-1)}</span>` : ''
+  );
+
+  // 4 · Payments
+  const paymentItems = shown.map((client) => {
+    const m = metrics(byClient(client.name));
+    return `<li><a href="${esc(tabHref(client.name))}">${dot(client.color)}${esc(client.name)}</a><span class="money"><b>${plain(
+      m.paidAmount
+    )}</b> / ${plain(m.totalAmount)}</span></li>`;
+  });
+  const fahadRate = pct(data.fahadAmount, data.paidAmount);
+  const payments = card(
+    'Payments settled',
+    'card',
+    'good',
+    `<strong class="money-figure">${plain(data.paidAmount)}</strong><span class="card-note">of ${plain(data.totalAmount)} · ${data.settleRate}%</span>`,
+    `<div class="fahad-row">${dot('good')}<span>Paid to Fahad</span><span class="money"><b>${plain(data.fahadAmount)}</b> / ${plain(
+      data.paidAmount
+    )}</span><span class="chip good">${fahadRate}%</span></div>` +
+      (single
+        ? list(
+            [
+              `<li><span>Rate per course</span><b>${single.rate == null ? 'Not set' : money(single.rate)}</b></li>`,
+              `<li><span>Outstanding</span><b>${plain(data.totalAmount - data.paidAmount)}</b></li>`,
+            ],
+            ''
+          )
+        : list([...paymentItems, more(hidden, 'client')], data.totalAmount ? '' : 'No course rates recorded yet.'))
+  );
+  return degree + completed + progress + payments;
 }
 
-export function renderDashboard(state, today) {
-  const agenda = sessionAgenda(state.calendar, today);
-  const data = metrics(state.courses);
-  const groups = courseGroups(state.courses);
-  const repeats = groups.filter((group) => group.completed > 1).length;
-  return `<div class="hero-grid">${currentPanel(state, agenda, today)}${nextPanel(state, agenda.next)}</div>
-    <div class="stats-strip">${stat('Clients', state.clients.length, `${state.clients.filter((c) => c.archived).length} archived`, 'users')}${stat('Course records', data.total, `${groups.length} distinct courses`, 'book')}${stat('Completions', data.completed, `${groups.filter((g) => g.completed).length} distinct courses completed`, 'check')}${stat('Repeated courses', repeats, 'Completed more than once', 'repeat')}</div>
-    <div class="dashboard-grid">${agendaPanel(agenda.events, today)}${workProgress(state.courses)}</div>${scheduledWork(state, agenda)}`;
+export function renderClientOverview(client, rows) {
+  const degree = client.degree === 'Bachelor' ? 'Bachelor’s' : client.degree === 'Master' ? 'Master’s' : 'Degree not set';
+  const facts = [
+    degree,
+    client.terms.length ? client.terms.map(termShort).join(', ') : 'Terms not set',
+    client.year ?? 'Year not set',
+    client.rate == null ? 'Rate not set' : money(client.rate) + ' per course',
+  ];
+  return `<span class="avatar ${client.color}" aria-hidden="true">${esc(initials(client.name))}</span>
+    <div class="client-overview-text"><h2>${esc(client.name)}${client.archived ? ' <span class="chip muted">Archived</span>' : ''}</h2>
+    <p>${facts.map(esc).join(' · ')} · ${countLabel(rows.length, 'course')} on record</p></div>
+    <div class="client-overview-actions">
+      <button class="button button-outline button-small" data-action="edit-client">${icon('edit')}Edit</button>
+      <button class="button button-outline button-small" data-action="archive-client">${icon('archive')}${client.archived ? 'Restore' : 'Archive'}</button>
+      <button class="button button-ghost-danger button-small" data-action="delete-client">${icon('trash')}Delete</button>
+    </div>`;
 }
 
 export function renderDirectory(state, query, filter) {
+  const text = query.trim().toLowerCase();
   const entries = state.clients
     .filter(
       (c) =>
-        c.name.toLowerCase().includes(query.trim().toLowerCase()) &&
-        (filter === 'all' || (filter === 'archived') === Boolean(c.archived))
+        c.name.toLowerCase().includes(text) && (filter === 'all' || (filter === 'archived') === Boolean(c.archived))
     )
     .sort((a, b) => a.name.localeCompare(b.name));
-  return entries.length
-    ? entries
-        .map((client) => {
-          const rows = state.courses.filter((c) => c.student === client.name);
-          const data = metrics(rows);
-          const periods = [
-            ...new Set(rows.filter((c) => c.term && c.year).map((c) => `${c.term.split('-')[0]} ${c.year}`)),
-          ];
-          return `<a class="client-row" href="${esc(href('records', { client: client.name }))}">
-      <span class="avatar ${client.color}">${esc(initials(client.name))}</span><span class="client-row-name"><b>${esc(client.name)}</b><small>${esc(periods.join(' · ') || (client.degree ? client.degree + '’s degree' : 'Semester unassigned'))}</small></span>
-      ${client.archived ? tag('Archived') : ''}<span class="client-count">${countLabel(rows.length, 'record')}</span><span class="client-done">${data.completed} completed</span>${icon('arrow')}</a>`;
-        })
-        .join('')
-    : `<div class="blank"><h3>${state.clients.length ? 'No matching clients' : 'Your client directory is empty'}</h3><p>${state.clients.length ? 'Adjust your search or archive filter.' : 'Add a client to start keeping course records.'}</p></div>`;
+  if (!entries.length)
+    return `<div class="blank"><h3>${state.clients.length ? 'No matching clients' : 'Your client directory is empty'}</h3><p>${
+      state.clients.length ? 'Adjust your search or switch the filter.' : 'Add a client to start keeping course records.'
+    }</p></div>`;
+  return entries
+    .map((client) => {
+      const rows = state.courses.filter((c) => c.student === client.name);
+      const data = metrics(rows);
+      const periods = [
+        ...new Set(rows.filter((c) => c.term && c.year).map((c) => `${c.term.split('-')[0]} ${c.year}`)),
+      ];
+      return `<a class="client-row" href="${esc(dashHref({ client: client.name, semester: 'all' }))}">
+      <span class="avatar ${client.color}" aria-hidden="true">${esc(initials(client.name))}</span>
+      <span class="client-row-name"><b>${esc(client.name)}</b><small>${esc(
+        periods.join(' · ') || (client.degree ? client.degree + '’s degree' : 'No semester assigned')
+      )}</small></span>
+      ${client.archived ? '<span class="chip muted">Archived</span>' : '<span></span>'}
+      <span class="client-fig"><b>${rows.length}</b> courses</span>
+      <span class="client-fig"><b>${data.completed}</b> completed</span>
+      <span class="client-fig"><b>${data.cgpa?.toFixed(2) ?? '—'}</b> CGPA</span>
+      ${icon('arrow')}</a>`;
+    })
+    .join('');
 }
+
 export function historyStats(courses) {
   const groups = courseGroups(courses);
   const done = groups.reduce((n, g) => n + g.completed, 0);
-  return `<div class="stats-strip three">${stat('Total completions', done, 'Across all clients and semesters', 'check')}${stat('Distinct courses completed', groups.filter((g) => g.completed).length, 'Each course code counted once', 'book')}${stat('Repeated completions', done - groups.filter((g) => g.completed).length, 'Completions after the first per code', 'repeat')}</div>`;
+  const distinct = groups.filter((g) => g.completed).length;
+  const stat = (value, label, detail) =>
+    `<div class="summary-stat"><strong>${value}</strong><span>${label}</span><small>${detail}</small></div>`;
+  return `<div class="summary-strip">${stat(done, 'Total completions', 'Every completed attempt, all clients')}${stat(
+    distinct,
+    'Distinct courses',
+    'Each course code counted once'
+  )}${stat(done - distinct, 'Repeat completions', 'Completions after the first per code')}</div>`;
 }
+
 export function renderHistory(courses, query, mode) {
   const text = query.trim().toLowerCase();
   const groups = courseGroups(courses).filter(
@@ -169,38 +280,81 @@ export function renderHistory(courses, query, mode) {
       (mode !== 'repeated' || g.completed > 1) &&
       (mode !== 'completed' || g.completed > 0) &&
       (!text ||
-        [g.code, g.key, g.title, ...g.clients, ...g.rows.map((r) => r.title)]
-          .join(' ')
-          .toLowerCase()
-          .includes(text))
+        [g.code, g.key, g.title, ...g.clients, ...g.rows.map((r) => r.title)].join(' ').toLowerCase().includes(text))
   );
-  if (!groups.length)
-    return '<div class="blank"><h3>No matching courses</h3><p>Try another filter or add a course record.</p></div>';
+  if (!groups.length) return '<div class="blank"><h3>No matching courses</h3><p>Try another filter or search.</p></div>';
   return groups
     .map(
-      (g) =>
-        `<details class="history-row"><summary><span class="code-mark">${icon('book')}</span><span class="history-name"><b>${esc(g.code)}</b><small>${esc(g.title || 'Title unrecorded')}</small></span><span class="history-fig">${g.rows.length}<small>records</small></span><span class="history-fig">${g.clients.size}<small>clients</small></span><span class="completed-chip ${g.completed > 1 ? 'repeated' : ''}">${g.completed > 1 ? icon('repeat') : ''}${g.completed} completed</span>${icon('chevron')}</summary><div class="attempts">${g.rows.map((row) => `<div class="attempt"><a href="${esc(href('records', { client: row.student }))}">${esc(row.student)}</a><span>${esc(periodLabel(row))}</span><span>${esc(row.status || 'Status unrecorded')}${row.grade ? ' · ' + esc(row.grade) : ''}</span><button data-edit="${row.id}" class="text-button">Details ${icon('arrow')}</button></div>`).join('')}</div></details>`
+      (g) => `<details class="history-row"><summary>
+        <span class="history-name"><b>${esc(g.code)}</b><small>${esc(g.title || 'Title not recorded')}</small></span>
+        <span class="history-fig"><b>${g.rows.length}</b> attempts</span>
+        <span class="history-fig"><b>${g.clients.size}</b> clients</span>
+        <span class="chip ${g.completed > 1 ? 'accent' : g.completed ? 'good' : 'muted'}">${g.completed > 1 ? icon('repeat') : ''}${g.completed} completed</span>
+        ${icon('chevron')}</summary>
+        <div class="attempts">${g.rows
+          .map(
+            (row) =>
+              `<div class="attempt"><a href="${esc(dashHref({ client: row.student, semester: 'all' }))}">${esc(row.student)}</a><span>${esc(
+                periodLabel(row)
+              )}</span><span>${esc(row.status || 'No status')}${row.grade ? ' · ' + esc(row.grade) : ''}</span><button data-edit="${
+                row.id
+              }" class="text-button">Details</button></div>`
+          )
+          .join('')}</div></details>`
     )
     .join('');
 }
-export function renderCalendarPage(calendar, today) {
-  const { current, next } = sessionAgenda(calendar, today);
-  const sorted = [...calendar].sort(
-    (a, b) => b.year - a.year || a.sessions[0].start.localeCompare(b.sessions[0].start)
-  );
-  return (
-    sorted
-      .map(
-        (s) =>
-          `<article class="calendar-card"><header><span class="section-label">${s.year}</span><h2>${s.name}</h2></header>${s.sessions
-            .map((session) => {
-              const active = current?.term === session.term && current.year === s.year;
-              const upcoming = next?.term === session.term && next.year === s.year;
-              return `<div class="calendar-line"><div><b>Session ${session.term.slice(-1)}</b><small>${dateText(session.start)} – ${dateText(session.end)}</small></div>${active ? tag('Current', 'positive') : upcoming ? tag('Up next', 'warm') : ''}${arrowLink('Records', sessionHref({ ...session, semester: s.id }))}</div>`;
-            })
-            .join('')}</article>`
-      )
-      .join('') ||
-    '<div class="blank"><h3>No academic dates yet</h3><button class="text-button" data-action="calendar">Add a semester</button></div>'
-  );
+
+export function calendarYears(calendar) {
+  return [...new Set(calendar.map(academicYear))].sort((a, b) => a - b);
 }
+
+export function renderCalendarPage(calendar, today, year) {
+  const years = calendarYears(calendar);
+  if (!years.length)
+    return '<div class="blank"><h3>No academic dates yet</h3><button class="text-button" data-action="calendar">Add a semester</button></div>';
+  const { current, next } = sessionAgenda(calendar, today);
+  const semesters = calendar.filter((s) => academicYear(s) === year);
+  const tabs = `<div class="segmented year-tabs" role="group" aria-label="Academic year">${years
+    .map((y) => `<button type="button" data-year="${y}" aria-pressed="${y === year}">${y}–${String(y + 1).slice(-2)}</button>`)
+    .join('')}</div>`;
+  const body = semesters
+    .map((s) => {
+      const sessions = s.sessions
+        .map((session) => {
+          const isCurrent = current?.term === session.term && current.year === s.year;
+          const isNext = next?.term === session.term && next.year === s.year;
+          const events = [
+            { label: 'Session begins', date: session.start },
+            ...(session.milestones ?? []),
+            { label: session.endLabel || 'Session ends', date: session.end },
+          ].sort((a, b) => a.date.localeCompare(b.date));
+          const upcoming = events.find((e) => e.date >= today);
+          return `<div class="session-block ${isCurrent ? 'is-current' : ''}">
+            <header><h3>Session ${session.term.slice(-1)}</h3>${isCurrent ? '<span class="chip accent">Current</span>' : isNext ? '<span class="chip warm">Up next</span>' : ''}
+            <a class="text-button" href="${esc(dashHref({ semester: s.id, term: session.term }))}">Courses ${icon('arrow')}</a></header>
+            <ol class="event-list">${events
+              .map(
+                (e) =>
+                  `<li class="${e.date < today ? 'is-past' : ''} ${e === upcoming ? 'is-next' : ''}"><time datetime="${e.date}">${dateText(
+                    e.date,
+                    { month: 'short', day: 'numeric', weekday: 'short' }
+                  )}</time><span>${esc(e.label)}</span>${e === upcoming ? `<em>${relative(today, e.date)}</em>` : ''}</li>`
+              )
+              .join('')}</ol></div>`;
+        })
+        .join('');
+      return `<article class="semester-card"><h2>${s.name} ${s.year}</h2><div class="session-pair">${sessions}</div></article>`;
+    })
+    .join('');
+  return tabs + `<div class="semester-grid">${body}</div>`;
+}
+
+export const gradeRows = () =>
+  GRADES.map(
+    (g) =>
+      `<tr><td><span class="grade-badge grade-${g.color}">${g.letter}</span></td><td>${g.value.toFixed(2)}</td><td>${(
+        g.value * 3
+      ).toFixed(2)}</td></tr>`
+  ).join('');
+

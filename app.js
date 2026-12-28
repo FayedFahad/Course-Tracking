@@ -1,6 +1,5 @@
 import {
   COLORS,
-  GRADES,
   GRADE_LETTERS,
   TERMS,
   COURSE_TERMS,
@@ -26,62 +25,97 @@ import {
   mergePackage,
   mergeBrowserWorkspace,
   withStatusHistory,
+  sessionAgenda,
   STORAGE_KEY,
 } from './workspace.js';
 import {
-  renderDashboard,
+  dashHref,
+  termShort,
+  academicYear,
+  calendarYears,
+  renderCards,
+  renderClientOverview,
   renderDirectory,
   historyStats,
   renderHistory,
   renderCalendarPage,
+  gradeRows,
 } from './screens.js';
-import {
-  $,
-  esc,
-  icon,
-  money as currency,
-  todayISO,
-  dateText as formatDate,
-  options,
-  countLabel,
-} from './ui.js';
+import { $, esc, icon, money as currency, todayISO, dateText as formatDate, options, countLabel } from './ui.js';
 import { connectStorage } from './cloud.js';
 
+const PAGES = ['dashboard', 'clients', 'courses', 'calendar'];
+const TITLES = { dashboard: 'Dashboard', clients: 'Clients', courses: 'Course history', calendar: 'Academic calendar' };
 const state = {
   ...emptyWorkspace(),
   page: 'dashboard',
   semester: 'all',
   student: 'all',
   filters: { ...DEFAULT_FILTERS },
-  view: 'table',
+  view: window.matchMedia('(max-width: 760px)').matches ? 'cards' : 'table',
   selected: new Set(),
   editing: null,
   editingClient: null,
   courseEditedFields: new Set(),
   storageFailed: false,
-};
-const activeSemester = () => currentSemester(state.calendar, todayISO());
-const selectedSemester = () =>
-  state.semester === 'current' ? activeSemester() : state.calendar.find((item) => item.id === state.semester);
-const semesterScope = (rows) =>
-  state.semester === 'all' ? rows : selectedSemester() ? coursesForSemester(rows, selectedSemester()) : [];
-const scopedCourses = () =>
-  state.courses.filter((c) => state.student === 'all' || c.student === state.student);
-const visibleCourses = () => filterCourses(semesterScope(state.courses), state.filters, state.student);
-const studentBadge = (name) =>
-  `<span class="student-badge ${state.clients.find((c) => c.name === name)?.color || 'teal'}">${esc(name)}</span>`;
-const studentName = studentBadge;
-const titles = {
-  dashboard: 'Dashboard',
-  clients: 'Client directory',
-  courses: 'Courses',
-  records: 'Course records',
-  calendar: 'Academic calendar',
+  clientScope: 'active',
+  libraryScope: 'all',
+  calendarYear: null,
 };
 let editingCalendar = null,
   toastTimer,
   confirmCallback = null,
   ready = false;
+
+/* ---------- Scope helpers ---------- */
+const clientByName = (name) => state.clients.find((c) => c.name === name);
+const semesterById = (id) => state.calendar.find((s) => s.id === id);
+const sortedCalendar = () => [...state.calendar].sort((a, b) => a.sessions[0].start.localeCompare(b.sessions[0].start));
+function defaultSemester() {
+  const today = todayISO();
+  const list = sortedCalendar();
+  const current = list.find((s) => s.sessions[0].start <= today && today <= s.sessions[1].end);
+  if (current) return current.id;
+  const next = list.find((s) => s.sessions[0].start > today);
+  const previous = list.filter((s) => s.sessions[1].end < today).at(-1);
+  if (next && coursesForSemester(state.courses, next).length) return next.id;
+  if (previous && coursesForSemester(state.courses, previous).length) return previous.id;
+  return next?.id || previous?.id || 'all';
+}
+const semesterParam = (id = state.semester) => (id === defaultSemester() ? undefined : id);
+const workingSemester = () =>
+  state.semester !== 'all' ? semesterById(state.semester) : currentSemester(state.calendar, todayISO());
+const inSemester = (rows) =>
+  state.semester === 'all' ? rows : semesterById(state.semester) ? coursesForSemester(rows, semesterById(state.semester)) : [];
+const scopeRows = () => inSemester(state.courses).filter((c) => state.student === 'all' || c.student === state.student);
+const visibleCourses = () => filterCourses(scopeRows(), state.filters, state.student);
+function tabClients() {
+  const rows = inSemester(state.courses);
+  const list =
+    state.semester === 'all'
+      ? state.clients.filter((c) => !c.archived)
+      : state.clients.filter((c) => rows.some((r) => r.student === c.name));
+  const selected = clientByName(state.student);
+  if (selected && !list.includes(selected)) list.push(selected);
+  return list;
+}
+const studentBadge = (name) =>
+  `<span class="student-badge ${clientByName(name)?.color || 'teal'}">${esc(name)}</span>`;
+
+function openDashboard(client = 'all', semester) {
+  const target = dashHref({ client, semester: semester === undefined ? undefined : semesterParam(semester) });
+  if (location.hash === target) route();
+  else location.hash = target;
+}
+function semesterForCourse(course) {
+  return (
+    state.calendar.find(
+      (s) => s.year === course.year && (s.name === course.term || s.sessions.some((x) => x.term === course.term))
+    )?.id || 'all'
+  );
+}
+
+/* ---------- Persistence ---------- */
 function backupData() {
   const { clients, courses, calendar, imports } = state;
   return { version: 3, calendarSeedVersion: 2, imports, clients, courses, calendar };
@@ -102,111 +136,274 @@ function persist() {
     return false;
   }
 }
-function resetFilters() {
-  state.filters = { ...DEFAULT_FILTERS };
-  state.selected.clear();
-  $('#search').value = '';
-  document.querySelectorAll('[data-filter]').forEach((select) => {
-    select.value = 'all';
-  });
-}
-function route(refresh = false) {
-  if (!ready) return;
-  const [page, query] = location.hash.slice(1).split('?');
-  state.page = Object.hasOwn(titles, page) ? page : 'dashboard';
-  if (!refresh) {
-    const params = new URLSearchParams(query);
-    state.student = state.clients.find((c) => c.name === params.get('client'))?.name || 'all';
-    state.semester =
-      state.calendar.find((s) => s.id === params.get('semester'))?.id ||
-      (params.get('semester') === 'current' ? 'current' : 'all');
-    resetFilters();
-    if (COURSE_TERMS.includes(params.get('term'))) state.filters.term = params.get('term');
-  }
-  if (state.student !== 'all' && !state.clients.some((c) => c.name === state.student)) state.student = 'all';
-  if (!['all', 'current'].includes(state.semester) && !selectedSemester()) state.semester = 'all';
-  document.querySelectorAll('[data-page]').forEach((section) => {
-    section.hidden = section.dataset.page !== state.page;
-  });
-  const nav = state.page === 'records' ? (state.student === 'all' ? 'courses' : 'clients') : state.page;
-  document.querySelectorAll('[data-nav]').forEach((a) => {
-    if (a.dataset.nav === nav) a.setAttribute('aria-current', 'page');
-    else a.removeAttribute('aria-current');
-  });
-  $('#page-title').textContent =
-    state.page === 'records' && state.student !== 'all' ? state.student : titles[state.page];
-  $('#page-kicker').textContent =
-    state.page === 'dashboard'
-      ? formatDate(todayISO(), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
-      : {
-          clients: 'All semesters',
-          courses: 'All-time course history',
-          records: 'Course records',
-          calendar: 'UMPI · YourPace',
-        }[state.page];
-  const button = $('#page-action');
-  button.dataset.action =
-    state.page === 'clients' ? 'add-client' : state.page === 'calendar' ? 'calendar' : 'add-course';
-  button.querySelector('span').textContent =
-    state.page === 'clients' ? 'Add client' : state.page === 'calendar' ? 'Manage dates' : 'Add course';
-  document.title = $('#page-title').textContent + ' · Course Ledger';
-  renderAll();
-}
-function openRecords(client = 'all', semester = 'all') {
-  const params = new URLSearchParams();
-  if (client !== 'all') params.set('client', client);
-  if (semester !== 'all') params.set('semester', semester);
-  const target = '#records' + (params.size ? '?' + params : '');
-  if (location.hash === target) route();
-  else location.hash = target;
-}
-function renderAll() {
-  if (!ready) return;
-  $('#current-cgpa').textContent = metrics(scopedCourses()).cgpa?.toFixed(2) || 'N/A';
-  if (state.page === 'dashboard') $('#dashboard-page').innerHTML = renderDashboard(state, todayISO());
-  if (state.page === 'clients')
-    $('#directory-list').innerHTML = renderDirectory(
-      state,
-      $('#client-search').value,
-      $('#client-scope').value
-    );
-  if (state.page === 'courses') {
-    $('#history-stats').innerHTML = historyStats(state.courses);
-    $('#history-list').innerHTML = renderHistory(
-      state.courses,
-      $('#library-search').value,
-      $('#library-scope').value
-    );
-  }
-  if (state.page === 'calendar')
-    $('#calendar-page').innerHTML = renderCalendarPage(state.calendar, todayISO());
-  if (state.page === 'records') {
-    renderClientOverview();
-    renderYearOptions();
-    $('#record-client').innerHTML =
-      '<option value="all">All clients</option>' +
-      state.clients.map((c) => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');
-    $('#record-client').value = state.student;
-    $('#semester-selector').innerHTML =
-      '<option value="all">All semesters</option><option value="current">Current semester</option>' +
-      [...state.calendar]
-        .reverse()
-        .map((s) => `<option value="${s.id}">${s.name} ${s.year}</option>`)
-        .join('');
-    $('#semester-selector').value = state.semester;
-    $('#filter-term').value = state.filters.term;
-    const m = metrics(semesterScope(scopedCourses()));
-    $('#record-metrics').innerHTML =
-      `<span><b>${m.completed}</b> completed</span><span><b>${m.inProgress}</b> in progress</span><span><b>${currency(m.paidAmount)} / ${currency(m.totalAmount)}</b> settled</span><span><b>${currency(m.fahadAmount)}</b> paid to Fahad</span>`;
-    renderResults();
-  }
-}
 function saveAndRender() {
   const saved = persist();
   renderAll();
   return saved;
 }
 
+/* ---------- Routing ---------- */
+function resetFilters() {
+  state.filters = { ...DEFAULT_FILTERS };
+  state.selected.clear();
+  $('#search').value = '';
+  document.querySelectorAll('[data-filter]').forEach((select) => (select.value = 'all'));
+}
+function route(refresh = false) {
+  if (!ready) return;
+  const [raw, query] = location.hash.slice(1).split('?');
+  const page = raw === 'records' ? 'dashboard' : raw;
+  state.page = PAGES.includes(page) ? page : 'dashboard';
+  if (!refresh) {
+    const params = new URLSearchParams(query);
+    state.student = clientByName(params.get('client'))?.name || 'all';
+    const semester = params.get('semester');
+    state.semester = semester === 'all' ? 'all' : semesterById(semester)?.id || defaultSemester();
+    resetFilters();
+    if (COURSE_TERMS.includes(params.get('term'))) state.filters.term = params.get('term');
+  }
+  if (state.student !== 'all' && !clientByName(state.student)) state.student = 'all';
+  if (state.semester !== 'all' && !semesterById(state.semester)) state.semester = defaultSemester();
+  document.querySelectorAll('[data-page]').forEach((section) => (section.hidden = section.dataset.page !== state.page));
+  document.querySelectorAll('[data-nav]').forEach((a) => {
+    if (a.dataset.nav === state.page) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+  document.title =
+    (state.page === 'dashboard' && state.student !== 'all' ? state.student : TITLES[state.page]) + ' · Course Ledger';
+  renderAll();
+}
+
+/* ---------- Rendering ---------- */
+function renderAll() {
+  if (!ready) return;
+  $('#current-cgpa').textContent =
+    metrics(state.courses.filter((c) => state.student === 'all' || c.student === state.student)).cgpa?.toFixed(2) || 'N/A';
+  if (state.page === 'dashboard') renderDashboard();
+  if (state.page === 'clients')
+    $('#directory-list').innerHTML = renderDirectory(state, $('#client-search').value, state.clientScope);
+  if (state.page === 'courses') {
+    $('#history-stats').innerHTML = historyStats(state.courses);
+    $('#history-list').innerHTML = renderHistory(state.courses, $('#library-search').value, state.libraryScope);
+  }
+  if (state.page === 'calendar') {
+    const years = calendarYears(state.calendar);
+    if (!years.includes(state.calendarYear)) {
+      const anchor = semesterById(defaultSemester());
+      state.calendarYear = anchor ? academicYear(anchor) : years.at(-1);
+    }
+    $('#calendar-page').innerHTML = renderCalendarPage(state.calendar, todayISO(), state.calendarYear);
+  }
+  syncSegmented('#client-scope', 'scope', state.clientScope);
+  syncSegmented('#library-scope', 'scope', state.libraryScope);
+}
+function syncSegmented(selector, key, value) {
+  document.querySelectorAll(selector + ' [data-' + key + ']').forEach((b) =>
+    b.setAttribute('aria-pressed', String(b.dataset[key] === value))
+  );
+}
+
+function dashboardSubtitle(today) {
+  const { current, next } = sessionAgenda(state.calendar, today);
+  const date = formatDate(today, { weekday: 'long', month: 'long', day: 'numeric' });
+  if (current) return `${date} · ${current.season} ${current.year}, session ${current.term.slice(-1)} ends ${formatDate(current.end)}`;
+  if (next) return `${date} · Between sessions. ${next.season} ${next.term.slice(-1)} starts ${formatDate(next.start)}`;
+  return date;
+}
+
+function renderDashboard() {
+  const today = todayISO();
+  $('#dashboard-sub').textContent = dashboardSubtitle(today);
+  $('#semester-selector').innerHTML =
+    `<option value="all">All semesters</option>` +
+    [...sortedCalendar()]
+      .reverse()
+      .map(
+        (s) =>
+          `<option value="${s.id}">${s.name} ${s.year}${s.sessions[0].start <= today && today <= s.sessions[1].end ? ' · now' : ''}</option>`
+      )
+      .join('');
+  $('#semester-selector').value = state.semester;
+
+  const inScope = inSemester(state.courses);
+  const clients = tabClients();
+  const semester = semesterParam();
+  $('#client-tabs').innerHTML =
+    `<a class="tab" href="${esc(dashHref({ semester }))}"${state.student === 'all' ? ' aria-current="page"' : ''}>All courses <span class="count">${inScope.length}</span></a>` +
+    clients
+      .map(
+        (c) =>
+          `<a class="tab" href="${esc(dashHref({ client: c.name, semester }))}"${
+            state.student === c.name ? ' aria-current="page"' : ''
+          }><i class="dot ${c.color}" aria-hidden="true"></i>${esc(c.name)} <span class="count">${
+            inScope.filter((r) => r.student === c.name).length
+          }</span></a>`
+      )
+      .join('');
+
+  const client = clientByName(state.student);
+  $('#client-overview').hidden = !client;
+  $('#client-overview').innerHTML = client
+    ? renderClientOverview(client, state.courses.filter((c) => c.student === client.name))
+    : '';
+  $('#dashboard-cards').innerHTML = renderCards({
+    rows: scopeRows(),
+    clients,
+    selected: state.student,
+    allCourses: state.courses,
+    semester: state.semester === 'all' ? null : semesterById(state.semester),
+    semesterParam: semester,
+    calendar: state.calendar,
+    today,
+  });
+
+  const rows = scopeRows();
+  const present = new Set(rows.map((r) => r.term || 'unset'));
+  if (state.filters.term !== 'all') present.add(state.filters.term);
+  const terms = [...COURSE_TERMS.filter((t) => present.has(t)), ...(present.has('unset') ? ['unset'] : [])];
+  $('#term-chips').innerHTML = ['all', ...terms]
+    .map(
+      (t) =>
+        `<button type="button" data-term="${t}" aria-pressed="${state.filters.term === t}">${
+          t === 'all' ? 'All terms' : t === 'unset' ? 'Not set' : esc(termShort(t))
+        }</button>`
+    )
+    .join('');
+  document.querySelectorAll('[data-filter]').forEach((el) => (el.value = state.filters[el.dataset.filter]));
+  renderResults();
+}
+
+const fieldConfig = {
+  term: { values: COURSE_TERMS, empty: 'Set term', label: 'Term' },
+  status: { values: STATUSES, empty: 'Set status', label: 'Status' },
+  grade: { values: GRADE_LETTERS, empty: 'Set grade', label: 'Grade' },
+  paymentStatus: { values: PAYMENTS, empty: 'Set payment', label: 'Payment' },
+  paidToFahad: { values: FAHAD, empty: 'Set', label: 'Paid to Fahad' },
+};
+function fieldSelect(course, field) {
+  const config = fieldConfig[field];
+  let tone = !course[field] ? ' is-empty' : '';
+  if (field === 'term' && course.term) tone += ' is-term';
+  if (field === 'status' && course.status === 'Completed') tone += ' is-good';
+  if (field === 'status' && metrics([course]).inProgress) tone += ' is-warm';
+  if (field === 'grade' && course.grade) tone += ' is-grade';
+  if (['paymentStatus', 'paidToFahad'].includes(field) && ['Paid', 'Paid in advance'].includes(course[field])) tone += ' is-good';
+  if (['paymentStatus', 'paidToFahad'].includes(field) && ['Unpaid', 'Pending', 'Partial'].includes(course[field])) tone += ' is-warm';
+  const label = `${config.label} for ${esc(course.course)}, ${esc(course.student)}`;
+  const select = `<select class="field-select${tone}" data-id="${course.id}" data-field="${field}" aria-label="${label}">${options(
+    config.values,
+    course[field],
+    config.empty
+  )}</select>`;
+  return field === 'term'
+    ? `<div class="term-field">${select}<button class="year-hint" data-edit="${course.id}" aria-label="Edit year for ${esc(
+        course.course
+      )}">${course.year || 'Set year'}</button></div>`
+    : select;
+}
+const amountInput = (course) =>
+  `<span class="amount-control"><span aria-hidden="true">$</span><input class="amount-field" type="number" inputmode="decimal" min="0" max="100000000" step="0.01" value="${
+    course.paymentAmount ?? ''
+  }" placeholder="—" data-id="${course.id}" data-field="paymentAmount" aria-label="Payment amount for ${esc(course.course)}, ${esc(
+    course.student
+  )}"></span>`;
+const actionButtons = (course) =>
+  `<div class="row-actions"><button class="icon-button" data-edit="${course.id}" aria-label="Edit ${esc(course.course)}, ${esc(
+    course.student
+  )}" title="Edit">${icon('edit')}</button><button class="icon-button danger" data-delete="${course.id}" aria-label="Delete ${esc(
+    course.course
+  )}, ${esc(course.student)}" title="Delete">${icon('trash')}</button></div>`;
+
+function renderTable(courses) {
+  const all = courses.length && courses.every((c) => state.selected.has(c.id));
+  return `<div class="table-panel"><table class="course-table"><thead><tr>
+    <th class="col-select"><input type="checkbox" data-select-all aria-label="Select all visible courses"${all ? ' checked' : ''}></th>
+    <th class="col-number">#</th><th>Course</th><th>Client</th><th>Term</th><th>Status</th><th>Grade</th><th>Payment</th>
+    <th class="col-amount">Amount</th><th>To Fahad</th><th class="col-actions"><span class="sr-only">Actions</span></th>
+  </tr></thead><tbody>${courses
+    .map(
+      (course, index) => `<tr class="${state.selected.has(course.id) ? 'is-selected' : ''}">
+      <td class="col-select"><input type="checkbox" data-select="${course.id}" aria-label="Select ${esc(course.course)}, ${esc(
+        course.student
+      )}"${state.selected.has(course.id) ? ' checked' : ''}></td>
+      <td class="col-number">${index + 1}</td>
+      <td><button class="course-link" data-edit="${course.id}"><b>${esc(course.course)}</b>${
+        course.title ? `<small>${esc(course.title)}</small>` : ''
+      }</button></td>
+      <td>${studentBadge(course.student)}</td>
+      <td>${fieldSelect(course, 'term')}</td><td>${fieldSelect(course, 'status')}</td><td>${fieldSelect(course, 'grade')}</td>
+      <td>${fieldSelect(course, 'paymentStatus')}</td><td class="col-amount">${amountInput(course)}</td>
+      <td>${fieldSelect(course, 'paidToFahad')}</td><td class="col-actions">${actionButtons(course)}</td></tr>`
+    )
+    .join('')}</tbody></table></div>`;
+}
+function renderCardsView(courses) {
+  return `<div class="course-card-grid">${courses
+    .map(
+      (course) => `<article class="course-card">
+      <div class="course-card-heading"><button class="course-link" data-edit="${course.id}"><b>${esc(course.course)}</b>${
+        course.title ? `<small>${esc(course.title)}</small>` : ''
+      }</button>${studentBadge(course.student)}</div>
+      <div class="course-card-fields">${['term', 'status', 'grade', 'paymentStatus', 'paidToFahad']
+        .map((f) => `<div class="card-field"><span>${fieldConfig[f].label}</span>${fieldSelect(course, f)}</div>`)
+        .join('')}<div class="card-field"><span>Amount</span>${amountInput(course)}</div></div>
+      <div class="course-card-footer"><label class="check"><input type="checkbox" data-select="${course.id}"${
+        state.selected.has(course.id) ? ' checked' : ''
+      }> Select</label>${actionButtons(course)}</div></article>`
+    )
+    .join('')}</div>`;
+}
+const emptyState = (symbol, title, text, action, label) =>
+  `<div class="empty-state">${icon(symbol)}<h2>${title}</h2><p>${text}</p>${
+    action ? `<button class="button button-primary" data-action="${action}">${label}</button>` : ''
+  }</div>`;
+
+function renderResults() {
+  const courses = visibleCourses();
+  const scoped = scopeRows();
+  const hasFilters = Object.keys(DEFAULT_FILTERS).some((f) => state.filters[f] !== DEFAULT_FILTERS[f]);
+  $('#result-count').innerHTML = `Showing <b>${courses.length}</b> of ${scoped.length}`;
+  $('#clear-filters').hidden = !hasFilters;
+  const results = $('#course-results');
+  if (!state.clients.length)
+    results.innerHTML = emptyState('user', 'Add your first client', 'Set their degree, terms, year, and course rate, then add courses.', 'add-client', 'Add client');
+  else if (!scoped.length && state.semester !== 'all')
+    results.innerHTML = emptyState(
+      'calendar',
+      state.student === 'all' ? 'No courses in this semester' : `No courses for ${esc(state.student)} in this semester`,
+      'Add a course here, or switch to All semesters to see every record.',
+      'show-all-semesters',
+      'Show all semesters'
+    );
+  else if (!courses.length)
+    results.innerHTML = hasFilters
+      ? emptyState('search', 'No matching courses', 'Try a different search or clear your filters.', 'clear-filters', 'Clear filters')
+      : emptyState('book', 'No courses yet', 'Add a course to start tracking progress, grades, and payments.', 'add-course', 'Add course');
+  else if (state.view === 'cards') results.innerHTML = renderCardsView(courses);
+  else if (state.view === 'groups')
+    results.innerHTML = state.clients
+      .map((client) => {
+        const group = courses.filter((c) => c.student === client.name);
+        return group.length
+          ? `<section class="course-group"><h2 class="course-group-heading"><i class="dot ${client.color}" aria-hidden="true"></i>${esc(
+              client.name
+            )}<span class="count">${countLabel(group.length, 'course')}</span></h2>${renderTable(group)}</section>`
+          : '';
+      })
+      .join('');
+  else results.innerHTML = renderTable(courses);
+  document.querySelectorAll('[data-select-all]').forEach((input) => {
+    const ids = [...input.closest('table').querySelectorAll('[data-select]')].map((c) => c.dataset.select);
+    const selected = ids.filter((id) => state.selected.has(id)).length;
+    input.checked = selected === ids.length && selected > 0;
+    input.indeterminate = selected > 0 && selected < ids.length;
+  });
+  document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === state.view)));
+  $('#bulk-toolbar').hidden = state.selected.size === 0;
+  $('#selection-count').textContent = state.selected.size + ' selected';
+}
+
+/* ---------- Feedback ---------- */
 function toast(message, error = false, action = null) {
   if (state.storageFailed && !error) return;
   clearTimeout(toastTimer);
@@ -222,320 +419,30 @@ function toast(message, error = false, action = null) {
   }
   element.classList.toggle('is-error', error);
   element.hidden = false;
-  toastTimer = setTimeout(
-    () => {
-      element.hidden = true;
-    },
-    action ? 12000 : error ? 6500 : 3000
-  );
+  toastTimer = setTimeout(() => (element.hidden = true), action ? 12000 : error ? 6500 : 3000);
+}
+function confirmAction(title, message, button, callback, destructive = false) {
+  $('#confirm-title').textContent = title;
+  $('#confirm-message').textContent = message;
+  $('#confirm-action').textContent = button;
+  $('#confirm-action').className = 'button ' + (destructive ? 'button-danger' : 'button-primary');
+  confirmCallback = callback;
+  $('#confirm-dialog').showModal();
+  $('#confirm-dialog [data-close]').focus();
 }
 
-const fieldConfig = {
-  term: { values: COURSE_TERMS, empty: '+ Select Term', label: 'Term' },
-  status: { values: STATUSES, empty: '+ Set Status', label: 'Status' },
-  grade: { values: GRADE_LETTERS, empty: '+ Set Grade', label: 'Grade' },
-  paymentStatus: { values: PAYMENTS, empty: '+ Set Payment', label: 'Payment' },
-  paidToFahad: { values: FAHAD, empty: '+ Set Status', label: 'Paid to Fahad' },
-};
-
-function fieldSelect(course, field) {
-  const config = fieldConfig[field];
-  let className = 'field-select' + (!course[field] ? ' is-empty' : '');
-  if (field === 'term' && course.term) className += course.term.endsWith('-1') ? ' term-1' : ' term-2';
-  if (field === 'status' && course.status === 'Completed') className += ' is-completed';
-  if (field === 'status' && metrics([course]).inProgress) className += ' is-progress';
-  if (['paymentStatus', 'paidToFahad'].includes(field) && ['Paid', 'Paid in advance'].includes(course[field]))
-    className += ' is-paid';
-  const select =
-    '<select class="' +
-    className +
-    '" data-id="' +
-    course.id +
-    '" data-field="' +
-    field +
-    '" aria-label="' +
-    config.label +
-    ' for ' +
-    esc(course.course) +
-    ', ' +
-    esc(course.student) +
-    '">' +
-    options(config.values, course[field], config.empty) +
-    '</select>';
-  return field === 'term'
-    ? '<div class="term-field">' +
-        select +
-        '<button class="year-hint" data-edit="' +
-        course.id +
-        '" aria-label="Edit year for ' +
-        esc(course.course) +
-        '">' +
-        (course.year || 'Set year') +
-        '</button></div>'
-    : select;
-}
-
-function amountInput(course) {
-  return (
-    '<span class="amount-control"><span aria-hidden="true">$</span><input class="amount-field" type="number" inputmode="decimal" min="0" max="100000000" step="0.01" value="' +
-    (course.paymentAmount ?? '') +
-    '" placeholder="Set amount" data-id="' +
-    course.id +
-    '" data-field="paymentAmount" aria-label="Payment amount for ' +
-    esc(course.course) +
-    ', ' +
-    esc(course.student) +
-    '"></span>'
-  );
-}
-function actionButtons(course) {
-  return (
-    '<div class="row-actions"><button class="icon-button" data-edit="' +
-    course.id +
-    '" aria-label="Edit ' +
-    esc(course.course) +
-    ', ' +
-    esc(course.student) +
-    '" title="Edit course">' +
-    icon('edit') +
-    '</button><button class="icon-button delete-button" data-delete="' +
-    course.id +
-    '" aria-label="Delete ' +
-    esc(course.course) +
-    ', ' +
-    esc(course.student) +
-    '" title="Delete course">' +
-    icon('trash') +
-    '</button></div>'
-  );
-}
-
-function renderTable(courses) {
-  return (
-    '<div class="table-panel"><table class="course-table"><colgroup>' +
-    [
-      'select',
-      'number',
-      'course',
-      'student',
-      'term',
-      'status',
-      'grade',
-      'payment',
-      'amount',
-      'fahad',
-      'actions',
-    ]
-      .map((name) => '<col class="col-' + name + '">')
-      .join('') +
-    '</colgroup><thead><tr><th><input class="header-checkbox" type="checkbox" data-select-all aria-label="Select all visible courses"' +
-    (courses.length && courses.every((course) => state.selected.has(course.id)) ? ' checked' : '') +
-    '></th><th>#</th><th>Course</th><th>Client</th><th>Term</th><th>Status</th><th>Grade</th><th>Payment</th><th>Payment<br>Amount</th><th>Paid to Fahad</th><th>Actions</th></tr></thead><tbody>' +
-    courses
-      .map(
-        (course) =>
-          '<tr class="' +
-          (state.selected.has(course.id) ? 'is-selected' : '') +
-          '"><td><div class="row-select">' +
-          icon('grip') +
-          '<input type="checkbox" data-select="' +
-          course.id +
-          '" aria-label="Select ' +
-          esc(course.course) +
-          ', ' +
-          esc(course.student) +
-          '"' +
-          (state.selected.has(course.id) ? ' checked' : '') +
-          '></div></td><td class="row-number">' +
-          (state.courses.indexOf(course) + 1) +
-          '</td><td><button class="course-link" data-edit="' +
-          course.id +
-          '">' +
-          esc(course.course) +
-          '</button></td><td>' +
-          studentBadge(course.student) +
-          '</td><td>' +
-          fieldSelect(course, 'term') +
-          '</td><td>' +
-          fieldSelect(course, 'status') +
-          '</td><td>' +
-          fieldSelect(course, 'grade') +
-          '</td><td>' +
-          fieldSelect(course, 'paymentStatus') +
-          '</td><td>' +
-          amountInput(course) +
-          '</td><td>' +
-          fieldSelect(course, 'paidToFahad') +
-          '</td><td>' +
-          actionButtons(course) +
-          '</td></tr>'
-      )
-      .join('') +
-    '</tbody></table></div>'
-  );
-}
-
-function renderCards(courses) {
-  return (
-    '<div class="course-card-grid">' +
-    courses
-      .map(
-        (course) =>
-          '<article class="course-card"><div class="course-card-heading"><button class="course-link" data-edit="' +
-          course.id +
-          '">' +
-          esc(course.course) +
-          '</button>' +
-          studentBadge(course.student) +
-          '</div><div class="course-card-fields">' +
-          ['term', 'status', 'grade', 'paymentStatus', 'paidToFahad']
-            .map(
-              (field) =>
-                '<div class="card-field"><label>' +
-                fieldConfig[field].label +
-                '</label>' +
-                fieldSelect(course, field) +
-                '</div>'
-            )
-            .join('') +
-          '<div class="card-field"><label>Payment amount</label>' +
-          amountInput(course) +
-          '</div></div><div class="course-card-footer"><span>3-credit degree course</span>' +
-          actionButtons(course) +
-          '</div></article>'
-      )
-      .join('') +
-    '</div>'
-  );
-}
-
-function renderResults() {
-  const courses = visibleCourses();
-  const allClientCourses = scopedCourses();
-  const semesterCount = semesterScope(allClientCourses).length;
-  $('#result-count').textContent = 'Showing ' + courses.length + ' of ' + semesterCount;
-  $('#clear-filters').hidden = Object.keys(DEFAULT_FILTERS).every(
-    (field) => state.filters[field] === DEFAULT_FILTERS[field]
-  );
-  if (!semesterCount && allClientCourses.length) {
-    const count = allClientCourses.length;
-    $('#course-results').innerHTML =
-      '<div class="empty-state">' +
-      icon('book') +
-      '<h2>No courses in this semester</h2><p>' +
-      count +
-      (count === 1 ? ' saved course is' : ' saved courses are') +
-      ' available under All semesters.</p><button class="button button-primary" data-action="show-all-semesters">Show all semesters</button></div>';
-  } else if (!courses.length) {
-    const hasFilters = !$('#clear-filters').hidden;
-    $('#course-results').innerHTML = !state.clients.length
-      ? '<div class="empty-state">' +
-        icon('user') +
-        '<h2>Add your first client</h2><p>Choose their degree, term, year, and course rate, then start adding courses.</p><button class="button button-primary" data-action="add-client">Add Client</button></div>'
-      : '<div class="empty-state">' +
-        icon(hasFilters ? 'search' : 'book') +
-        '<h2>' +
-        (hasFilters
-          ? 'No matching courses'
-          : state.student === 'all'
-            ? state.semester === 'all'
-              ? 'Your tracker starts here'
-              : 'No courses in this semester yet'
-            : 'No courses for ' + esc(state.student) + ' in this semester') +
-        '</h2><p>' +
-        (hasFilters
-          ? 'Try a different search or clear your filters.'
-          : state.semester === 'all'
-            ? 'Add a course to start tracking progress, grades, and payments.'
-            : 'Add a course here, or select All semesters to see every record.') +
-        '</p><button class="button button-primary" data-action="' +
-        (hasFilters ? 'clear-filters' : 'add-course') +
-        '">' +
-        (hasFilters ? 'Clear filters' : 'Add Course') +
-        '</button></div>';
-  } else if (state.view === 'cards') {
-    $('#course-results').innerHTML = renderCards(courses);
-  } else if (state.view === 'groups') {
-    $('#course-results').innerHTML = state.clients
-      .map((student) => {
-        const group = courses.filter((course) => course.student === student.name);
-        return group.length
-          ? '<section class="course-group"><h2 class="course-group-heading">' +
-              studentName(student.name) +
-              '<span class="tab-count">' +
-              group.length +
-              ' courses</span></h2>' +
-              renderTable(group) +
-              '</section>'
-          : '';
-      })
-      .join('');
-  } else {
-    $('#course-results').innerHTML = renderTable(courses);
-  }
-  document.querySelectorAll('[data-select-all]').forEach((input) => {
-    const tableIds = [...input.closest('table').querySelectorAll('[data-select]')].map(
-      (checkbox) => checkbox.dataset.select
-    );
-    const selected = tableIds.filter((id) => state.selected.has(id)).length;
-    input.checked = selected === tableIds.length && selected > 0;
-    input.indeterminate = selected > 0 && selected < tableIds.length;
-  });
-  $('#bulk-toolbar').hidden = state.selected.size === 0;
-  $('#selection-count').textContent = state.selected.size + ' selected';
-}
-
-function renderClientOverview() {
-  const client = state.clients.find((item) => item.name === state.student);
-  const panel = $('#client-overview');
-  panel.hidden = !client;
-  if (!client) {
-    panel.innerHTML = '';
-    return;
-  }
-  const count = scopedCourses().length;
-  const degree =
-    client.degree === 'Bachelor' ? 'Bachelor’s' : client.degree === 'Master' ? 'Master’s' : 'Not set';
-  panel.innerHTML =
-    '<div class="client-overview-heading"><div><h2>' +
-    esc(client.name) +
-    (client.archived ? ' · Archived' : '') +
-    '</h2><p>' +
-    count +
-    ' course' +
-    (count === 1 ? '' : 's') +
-    ' across all semesters</p></div><div class="client-overview-actions"><button class="button button-outline" data-action="edit-client">' +
-    icon('edit') +
-    'Edit client</button><button class="button button-outline" data-action="archive-client">' +
-    (client.archived ? 'Restore client' : 'Archive client') +
-    '</button><button class="button button-danger" data-action="delete-client">' +
-    icon('trash') +
-    'Delete Client</button></div></div><dl class="client-settings"><div><dt>Degree level</dt><dd>' +
-    degree +
-    '</dd></div><div><dt>Terms</dt><dd>' +
-    esc(client.terms.join(', ') || 'Not set') +
-    '</dd></div><div><dt>Default year</dt><dd>' +
-    (client.year ?? 'Not set') +
-    '</dd></div><div><dt>Rate per course</dt><dd>' +
-    (client.rate == null ? 'Not set' : currency(client.rate)) +
-    '</dd></div><div><dt>Cumulative GPA</dt><dd>' +
-    (metrics(scopedCourses()).cgpa?.toFixed(2) || 'Not graded') +
-    '</dd></div></dl>';
-}
+/* ---------- Controls ---------- */
 function populateControls() {
   for (const [id, values, label] of [
-    ['filter-status', STATUSES, 'All Statuses'],
-    ['filter-grade', GRADE_LETTERS, 'All Grades'],
-    ['filter-payment', PAYMENTS, 'All Payments'],
-    ['filter-fahad', FAHAD, 'All Fahad'],
-  ]) {
+    ['filter-status', STATUSES, 'All statuses'],
+    ['filter-grade', GRADE_LETTERS, 'All grades'],
+    ['filter-payment', PAYMENTS, 'All payments'],
+    ['filter-fahad', FAHAD, 'All'],
+  ])
     $('#' + id).innerHTML =
-      '<option value="all">' +
-      label +
-      '</option>' +
-      values.map((value) => '<option value="' + esc(value) + '">' + esc(value) + '</option>').join('') +
-      '<option value="unset">Not Set</option>';
-  }
+      `<option value="all">${label}</option>` +
+      values.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('') +
+      '<option value="unset">Not set</option>';
   populateClientOptions();
   for (const [id, values] of [
     ['course-term', COURSE_TERMS],
@@ -544,27 +451,21 @@ function populateControls() {
     ['course-payment', PAYMENTS],
     ['course-fahad', FAHAD],
     ['bulk-status', STATUSES],
-  ]) {
+  ])
     $('#' + id).innerHTML = options(values);
-  }
-  $('#filter-term').innerHTML =
-    '<option value="all">All Sessions</option>' +
-    COURSE_TERMS.map((term) => '<option value="' + term + '">' + term + '</option>').join('') +
-    '<option value="unset">Not Set</option>';
-  $('#grade-rows').innerHTML = GRADES.map(
-    (grade) =>
-      '<tr><td><span class="grade-badge grade-' +
-      grade.color +
-      '">' +
-      grade.letter +
-      '</span></td><td class="grade-value">' +
-      grade.value.toFixed(2) +
-      '</td><td class="quality-points">' +
-      (grade.value * 3).toFixed(2) +
-      '</td></tr>'
-  ).join('');
+  $('#grade-rows').innerHTML = gradeRows();
+}
+function populateClientOptions() {
+  const select = $('#course-student');
+  const previous = select.value;
+  select.innerHTML = state.clients
+    .filter((c) => !c.archived || c.name === previous || c.name === state.student)
+    .map((c) => `<option value="${esc(c.name)}">${esc(c.name)}</option>`)
+    .join('');
+  if (state.clients.some((c) => c.name === previous)) select.value = previous;
 }
 
+/* ---------- Course dialog ---------- */
 function openCourse(id = null) {
   if (!state.clients.length) {
     openClient();
@@ -576,31 +477,20 @@ function openCourse(id = null) {
   const form = $('#course-form');
   form.reset();
   $('#form-error').hidden = true;
-  populateClientOptions();
-
   const course = id ? state.courses.find((item) => item.id === id) : null;
+  populateClientOptions();
   if (course) {
-    for (const field of [
-      'course',
-      'title',
-      'instructor',
-      'student',
-      'term',
-      'status',
-      'grade',
-      'paymentStatus',
-      'paymentAmount',
-      'paidToFahad',
-      'year',
-    ])
+    if (![...$('#course-student').options].some((o) => o.value === course.student))
+      $('#course-student').insertAdjacentHTML('beforeend', `<option value="${esc(course.student)}">${esc(course.student)}</option>`);
+    for (const field of ['course', 'title', 'instructor', 'student', 'term', 'status', 'grade', 'paymentStatus', 'paymentAmount', 'paidToFahad', 'year'])
       form.elements.namedItem(field).value = course[field] ?? '';
   } else {
     if (state.student !== 'all') form.elements.namedItem('student').value = state.student;
     applyCourseClientDefaults(false);
   }
   updateCourseRateHint();
-  $('#course-dialog-title').textContent = course ? 'Course Details' : 'Add Course';
-  $('#course-submit').textContent = course ? 'Save Changes' : 'Add Course';
+  $('#course-dialog-title').textContent = course ? 'Course details' : 'Add course';
+  $('#course-submit').textContent = course ? 'Save changes' : 'Add course';
   $('#delete-current-course').hidden = !id;
   const history = $('#course-history');
   history.hidden = !id;
@@ -613,13 +503,7 @@ function openCourse(id = null) {
             .reverse()
             .map(
               (h) =>
-                '<li><b>' +
-                esc(h.status || 'Status cleared') +
-                '</b> <time datetime="' +
-                h.at +
-                '">' +
-                esc(new Date(h.at).toLocaleString()) +
-                '</time></li>'
+                `<li><b>${esc(h.status || 'Status cleared')}</b><time datetime="${h.at}">${esc(new Date(h.at).toLocaleString())}</time></li>`
             )
             .join('') +
           '</ol>'
@@ -629,24 +513,24 @@ function openCourse(id = null) {
   $('#course-code').focus();
 }
 function updateCourseRateHint() {
-  const client = state.clients.find((item) => item.name === $('#course-student').value);
+  const client = clientByName($('#course-student').value);
   $('#course-rate-hint').textContent =
-    client?.rate == null
-      ? 'No default rate set. Enter a rate for this course.'
-      : 'Client default: ' + currency(client.rate) + '. You can override it for this course.';
+    client?.rate == null ? 'No default rate for this client.' : 'Client default: ' + currency(client.rate);
 }
 function applyCourseClientDefaults(preserveEdits = true) {
-  const client = state.clients.find((item) => item.name === $('#course-student').value);
+  const client = clientByName($('#course-student').value);
   if (!client) return;
-  const semester = selectedSemester() || activeSemester();
+  const semester = workingSemester();
+  const today = todayISO();
   const session =
-    semester?.sessions.find((item) => state.filters.term === item.term) ||
-    semester?.sessions.find((item) => item.start <= todayISO() && todayISO() <= item.end) ||
+    semester?.sessions.find((s) => state.filters.term === s.term) ||
+    semester?.sessions.find((s) => s.start <= today && today <= s.end) ||
+    semester?.sessions.find((s) => s.start > today) ||
     semester?.sessions[0];
   const defaults = courseDefaultsForClient(client, session?.term || '');
   const values = {
     term: defaults.term || session?.term || '',
-    year: defaults.year ?? semester?.year ?? Number(todayISO().slice(0, 4)),
+    year: defaults.year ?? semester?.year ?? Number(today.slice(0, 4)),
     paymentAmount: defaults.paymentAmount ?? '',
   };
   for (const [field, value] of Object.entries(values)) {
@@ -660,19 +544,8 @@ $('#course-student').addEventListener('change', () => {
 });
 for (const eventName of ['input', 'change'])
   $('#course-form').addEventListener(eventName, (event) => {
-    if (['term', 'year', 'paymentAmount'].includes(event.target.name))
-      state.courseEditedFields.add(event.target.name);
+    if (['term', 'year', 'paymentAmount'].includes(event.target.name)) state.courseEditedFields.add(event.target.name);
   });
-function confirmAction(title, message, button, callback, destructive = false) {
-  $('#confirm-title').textContent = title;
-  $('#confirm-message').textContent = message;
-  $('#confirm-action').textContent = button;
-  $('#confirm-action').className = 'button ' + (destructive ? 'button-danger' : 'button-primary');
-  confirmCallback = callback;
-  $('#confirm-dialog').showModal();
-  $('#confirm-dialog [data-close]').focus();
-}
-
 $('#delete-current-course').onclick = () => {
   if (state.editing) deleteCourses([state.editing]);
 };
@@ -694,100 +567,6 @@ function deleteCourses(ids) {
     true
   );
 }
-
-document.addEventListener('click', (event) => {
-  const button = event.target.closest('button');
-  if (!button) return;
-  if (button.dataset.close) $('#' + button.dataset.close).close();
-  if (button.dataset.action === 'archive-client') {
-    const client = state.clients.find((c) => c.name === state.student);
-    if (client) {
-      client.archived = !client.archived;
-      saveAndRender();
-      toast(
-        client.archived ? 'Client archived. Course history is available in the directory.' : 'Client restored'
-      );
-    }
-  }
-  if (button.dataset.view) {
-    state.view = button.dataset.view;
-    document.querySelectorAll('[data-view]').forEach((view) => {
-      view.classList.toggle('is-active', view === button);
-      view.setAttribute('aria-pressed', String(view === button));
-    });
-    renderResults();
-  }
-  if (button.dataset.action === 'grade-scale') $('#grade-dialog').showModal();
-  if (button.dataset.action === 'add-course') openCourse();
-  if (button.dataset.action === 'add-client') openClient();
-  if (button.dataset.action === 'edit-client') openClient(state.student);
-  if (button.dataset.action === 'delete-client') deleteClient(state.student);
-  if (button.dataset.action === 'calendar') openCalendar();
-  if (button.dataset.action === 'show-all-semesters') {
-    openRecords(state.student);
-    $('#course-results').focus();
-  }
-  if (button.dataset.calendarEdit) editCalendar(button.dataset.calendarEdit);
-  if (button.dataset.calendarDelete) deleteCalendar(button.dataset.calendarDelete);
-  if (button.dataset.action === 'clear-filters' || button.id === 'clear-filters') {
-    resetFilters();
-    renderAll();
-  }
-  if (button.dataset.edit) openCourse(button.dataset.edit);
-  if (button.dataset.delete) deleteCourses([button.dataset.delete]);
-});
-
-$('#search').addEventListener('input', (event) => {
-  state.filters.search = event.target.value;
-  state.selected.clear();
-  renderResults();
-});
-document.querySelectorAll('[data-filter]').forEach((select) =>
-  select.addEventListener('change', (event) => {
-    state.filters[event.target.dataset.filter] = event.target.value || 'all';
-    state.selected.clear();
-    renderResults();
-  })
-);
-
-$('#course-results').addEventListener('change', (event) => {
-  const target = event.target;
-  if (target.dataset.field) {
-    const course = state.courses.find((item) => item.id === target.dataset.id);
-    if (!course) return;
-    if (target.dataset.field === 'paymentAmount') {
-      if (!target.validity.valid) {
-        target.reportValidity();
-        target.value = course.paymentAmount ?? '';
-        return;
-      }
-      course.paymentAmount = target.value === '' ? null : Math.round(Number(target.value) * 100) / 100;
-    } else if (target.dataset.field === 'status') {
-      Object.assign(course, withStatusHistory(course, { ...course, status: target.value }));
-    } else course[target.dataset.field] = target.value;
-    saveAndRender();
-    const replacement = document.querySelector(
-      '[data-id="' + target.dataset.id + '"][data-field="' + target.dataset.field + '"]'
-    );
-    if (replacement) replacement.focus({ preventScroll: true });
-  }
-  if (target.dataset.select) {
-    if (target.checked) state.selected.add(target.dataset.select);
-    else state.selected.delete(target.dataset.select);
-    renderResults();
-    document.querySelector('[data-select="' + target.dataset.select + '"]')?.focus({ preventScroll: true });
-  }
-  if (target.hasAttribute('data-select-all')) {
-    const tableIndex = [...document.querySelectorAll('.course-table')].indexOf(target.closest('table'));
-    const ids = [...target.closest('table').querySelectorAll('[data-select]')].map(
-      (input) => input.dataset.select
-    );
-    ids.forEach((id) => (target.checked ? state.selected.add(id) : state.selected.delete(id)));
-    renderResults();
-    document.querySelectorAll('[data-select-all]')[tableIndex]?.focus({ preventScroll: true });
-  }
-});
-
 $('#course-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const raw = Object.fromEntries(new FormData(event.target));
@@ -801,25 +580,14 @@ $('#course-form').addEventListener('submit', (event) => {
   };
   try {
     const previous = state.courses.find((item) => item.id === state.editing);
-    if (!previous && state.courses.length >= 5000)
-      throw new Error('This tracker supports up to 5,000 course records.');
+    if (!previous && state.courses.length >= 5000) throw new Error('This tracker supports up to 5,000 course records.');
     const validated = validateCourses([withStatusHistory(previous, record)], state.clients)[0];
-    if (state.editing)
-      state.courses = state.courses.map((course) => (course.id === state.editing ? validated : course));
-    else {
-      state.courses.push(validated);
-      state.student = validated.student;
-      state.semester =
-        state.calendar.find(
-          (item) =>
-            item.year === validated.year && item.sessions.some((session) => session.term === validated.term)
-        )?.id || 'all';
-      resetFilters();
-    }
     const wasEditing = Boolean(state.editing);
+    if (wasEditing) state.courses = state.courses.map((c) => (c.id === state.editing ? validated : c));
+    else state.courses.push(validated);
     $('#course-dialog').close();
     saveAndRender();
-    if (!wasEditing) openRecords(validated.student, state.semester);
+    if (!wasEditing) openDashboard(validated.student, semesterForCourse(validated));
     toast(wasEditing ? 'Course updated' : 'Course added');
   } catch (error) {
     $('#form-error').textContent = error.message;
@@ -827,205 +595,47 @@ $('#course-form').addEventListener('submit', (event) => {
   }
 });
 
-$('#clear-selection').addEventListener('click', () => {
-  state.selected.clear();
-  renderResults();
-});
-$('#apply-bulk').addEventListener('click', () => {
-  const value = $('#bulk-status').value;
-  state.courses.forEach((course) => {
-    if (state.selected.has(course.id))
-      Object.assign(course, withStatusHistory(course, { ...course, status: value }));
-  });
-  const count = state.selected.size;
-  state.selected.clear();
-  saveAndRender();
-  toast(count + ' courses updated');
-});
-$('#delete-bulk').addEventListener('click', () => deleteCourses([...state.selected]));
-$('#confirm-action').addEventListener('click', () => {
-  const callback = confirmCallback;
-  $('#confirm-dialog').close();
-  confirmCallback = null;
-  callback?.();
-});
-$('#confirm-dialog').addEventListener('close', () => {
-  confirmCallback = null;
-});
-
-$('#export-button').addEventListener('click', () => exportData(backupData()));
-$('#import-button').addEventListener('click', () => $('#import-file').click());
-function importCourseList(list) {
-  const { client, added, updated, skipped } = importClientCourses(state.clients, state.courses, list);
-  if (!added && !updated) {
-    toast('No changes to courses for ' + client.name + '.');
-    return;
-  }
-  const summary = added + ' new, ' + updated + ' with details filled in, ' + skipped + ' skipped.';
-  confirmAction('Import courses for ' + client.name + '?', summary, 'Import Courses', () => {
-    try {
-      const result = importClientCourses(state.clients, state.courses, list);
-      state.clients = result.clients;
-      state.courses = result.courses;
-      state.student = result.client.name;
-      state.semester = 'all';
-      resetFilters();
-      if (saveAndRender()) {
-        openRecords(result.client.name);
-        toast('Imported courses for ' + result.client.name);
-      }
-    } catch (error) {
-      toast(error.message, true);
-    }
-  });
-}
-
-$('#import-file').addEventListener('change', async (event) => {
-  const file = event.target.files[0];
-  event.target.value = '';
-  if (!file) return;
-  try {
-    if (file.size > 5 * 1024 * 1024) throw new Error('Choose a backup smaller than 5 MB.');
-    const parsed = JSON.parse(await file.text());
-    if (parsed?.type === 'course-list' && parsed.version === 1) {
-      importCourseList(parsed);
-      return;
-    }
-    if (parsed?.type === 'tracker-records') {
-      const merged = mergePackage(backupData(), parsed);
-      confirmAction(
-        'Import private records?',
-        merged.courses.length -
-          state.courses.length +
-          ' course records will be added. Previously imported batches are skipped.',
-        'Import records',
-        () => {
-          Object.assign(state, mergePackage(backupData(), parsed));
-          resetFilters();
-          saveAndRender();
-          toast('Records imported');
-        }
-      );
-      return;
-    }
-    const backup = readWorkspace(parsed);
-    confirmAction(
-      'Restore this backup?',
-      'Replace the workspace with ' +
-        backup.clients.length +
-        ' clients, ' +
-        backup.courses.length +
-        ' course records, and its academic calendar. Export your current workspace first to keep a copy.',
-      'Restore backup',
-      () => {
-        Object.assign(state, backup, { student: 'all', semester: 'all' });
-        resetFilters();
-        saveAndRender();
-        location.hash = '#dashboard';
-        toast('Backup restored');
-      }
-    );
-  } catch (error) {
-    toast(
-      error instanceof SyntaxError
-        ? 'This file is not valid JSON. Choose an exported course tracker backup.'
-        : error.message,
-      true
-    );
-  }
-});
-
-document.querySelectorAll('dialog').forEach((dialog) =>
-  dialog.addEventListener('click', (event) => {
-    if (event.target !== dialog) return;
-    const rect = dialog.getBoundingClientRect();
-    if (
-      event.clientX < rect.left ||
-      event.clientX > rect.right ||
-      event.clientY < rect.top ||
-      event.clientY > rect.bottom
-    )
-      dialog.close();
-  })
-);
-
-function populateClientOptions() {
-  const select = $('#course-student');
-  const previous = select.value;
-  select.innerHTML = state.clients
-    .map((client) => '<option value="' + esc(client.name) + '">' + esc(client.name) + '</option>')
-    .join('');
-  if (state.clients.some((client) => client.name === previous)) select.value = previous;
-}
-
-function renderYearOptions() {
-  const years = [
-    ...new Set([
-      Number(todayISO().slice(0, 4)),
-      ...state.calendar.map((item) => item.year),
-      ...state.courses.map((course) => course.year).filter(Boolean),
-    ]),
-  ].sort((a, b) => b - a);
-  $('#filter-year').innerHTML =
-    '<option value="all">All Years</option>' +
-    years.map((year) => '<option value="' + year + '">' + year + '</option>').join('') +
-    '<option value="unset">Not Set</option>';
-  $('#filter-year').value = state.filters.year;
-  $('#filter-year').closest('label').hidden = state.semester !== 'all';
-}
-
+/* ---------- Client dialog ---------- */
 function openClient(name = null) {
-  const client = name ? state.clients.find((item) => item.name === name) : null;
+  const client = name ? clientByName(name) : null;
   state.editingClient = client?.name || null;
   $('#client-form').reset();
   $('#client-error').hidden = true;
-  const semester = selectedSemester() || activeSemester();
-  const session = semester?.sessions.find((item) => item.start <= todayISO() && todayISO() <= item.end);
+  const semester = workingSemester();
+  const today = todayISO();
+  const session = semester?.sessions.find((s) => s.start <= today && today <= s.end);
   const selectedTerms = client ? client.terms : session ? [session.term] : [];
   $('#client-terms').innerHTML = TERMS.map(
     (term) =>
-      '<label class="client-term-option"><input type="checkbox" name="terms" value="' +
-      term +
-      '"' +
-      (selectedTerms.includes(term) ? ' checked' : '') +
-      '><span>' +
-      term +
-      '</span></label>'
+      `<label class="chip-option"><input type="checkbox" name="terms" value="${term}"${
+        selectedTerms.includes(term) ? ' checked' : ''
+      }><span>${termShort(term)}</span></label>`
   ).join('');
   $('#client-name').value = client?.name || '';
   $('#client-degree').value = client?.degree || '';
-  $('#client-year').value = client ? (client.year ?? '') : (semester?.year ?? Number(todayISO().slice(0, 4)));
+  $('#client-year').value = client ? (client.year ?? '') : (semester?.year ?? Number(today.slice(0, 4)));
   $('#client-rate').value = client?.rate ?? '';
-  $('#client-title').textContent = client ? 'Edit Client' : 'Add Client';
-  $('#client-submit').textContent = client ? 'Save Client' : 'Add Client';
+  $('#client-title').textContent = client ? 'Edit client' : 'Add client';
+  $('#client-submit').textContent = client ? 'Save client' : 'Add client';
   const preferred = client?.color || COLORS[state.clients.length % COLORS.length];
   $('#client-colors').innerHTML = COLORS.map(
     (color) =>
-      '<label class="color-option ' +
-      color +
-      '" title="' +
-      color +
-      '"><input type="radio" name="color" value="' +
-      color +
-      '"' +
-      (color === preferred ? ' checked' : '') +
-      '><span class="color-swatch"></span><span class="sr-only">' +
-      color +
-      '</span></label>'
+      `<label class="color-option ${color}" title="${color}"><input type="radio" name="color" value="${color}"${
+        color === preferred ? ' checked' : ''
+      }><span class="color-swatch"></span><span class="sr-only">${color}</span></label>`
   ).join('');
   $('#client-dialog').showModal();
   $('#client-name').focus();
 }
-
 $('#client-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const form = new FormData(event.target);
   try {
     const name = String(form.get('name')).trim().replace(/\s+/g, ' ');
     const previous = state.editingClient;
-    const existingClient = state.clients.find((item) => item.name === previous);
+    const existing = clientByName(previous);
     const client = {
-      ...(existingClient?.archived ? { archived: true } : {}),
+      ...(existing?.archived ? { archived: true } : {}),
       name,
       color: form.get('color'),
       terms: form.getAll('terms'),
@@ -1034,9 +644,7 @@ $('#client-form').addEventListener('submit', (event) => {
       degree: form.get('degree'),
     };
     const clients = validateClients(
-      previous
-        ? state.clients.map((item) => (item.name === previous ? client : item))
-        : [...state.clients, client]
+      previous ? state.clients.map((item) => (item.name === previous ? client : item)) : [...state.clients, client]
     );
     const courses = validateCourses(
       state.courses.map((course) => (course.student === previous ? { ...course, student: name } : course)),
@@ -1044,21 +652,11 @@ $('#client-form').addEventListener('submit', (event) => {
     );
     state.clients = clients;
     state.courses = courses;
-    state.student = name;
     state.selected.clear();
-    if (!previous)
-      state.semester = client.terms.length
-        ? state.calendar.find(
-            (item) =>
-              item.year === client.year &&
-              client.terms.every((term) => item.sessions.some((session) => session.term === term))
-          )?.id || 'all'
-        : 'all';
-    resetFilters();
     $('#client-dialog').close();
     saveAndRender();
     populateClientOptions();
-    openRecords(name);
+    openDashboard(name, previous ? state.semester : undefined);
     toast(previous ? 'Client updated' : 'Client added');
   } catch (error) {
     $('#client-error').textContent = error.message;
@@ -1066,74 +664,56 @@ $('#client-form').addEventListener('submit', (event) => {
   }
 });
 function deleteClient(name) {
-  const client = state.clients.find((item) => item.name === name);
+  const client = clientByName(name);
   if (!client) return;
   const count = state.courses.filter((course) => course.student === name).length;
   confirmAction(
     'Delete ' + name + '?',
     count
-      ? 'This also removes ' +
-          count +
-          ' course record' +
-          (count === 1 ? '' : 's') +
-          ' belonging to this client. Other clients and their courses are kept. You can undo immediately after deleting, or export a backup first to keep a copy.'
-      : 'This removes the client from your tracker. You can undo immediately after deleting.',
-    count ? 'Delete Client & Courses' : 'Delete Client',
+      ? `This also removes ${countLabel(count, 'course record')} belonging to this client. You can undo right after deleting, or export a backup first.`
+      : 'This removes the client from your tracker. You can undo right after deleting.',
+    count ? 'Delete client & courses' : 'Delete client',
     () => {
       const previous = {
         client: structuredClone(client),
         courses: structuredClone(state.courses.filter((course) => course.student === name)),
-        semester: state.semester,
       };
       const remaining = removeClientData(state.clients, state.courses, name);
       state.clients = remaining.clients;
       state.courses = remaining.courses;
       state.student = 'all';
       state.selected.clear();
-      resetFilters();
       populateClientOptions();
       const saved = saveAndRender();
       location.hash = '#clients';
       if (saved)
-        toast(
-          name + ' deleted' + (count ? ' with ' + count + ' course' + (count === 1 ? '' : 's') : '') + '.',
-          false,
-          {
-            label: 'Undo',
-            run: () => {
-              try {
-                const restored = restoreClientData(
-                  state.clients,
-                  state.courses,
-                  previous.client,
-                  previous.courses
-                );
-                state.clients = restored.clients;
-                state.courses = restored.courses;
-                state.student = previous.client.name;
-                state.semester = previous.semester;
-                state.selected.clear();
-                resetFilters();
-                populateClientOptions();
-                saveAndRender();
-                openRecords(previous.client.name);
-                toast('Client restored.');
-              } catch (error) {
-                toast(error.message, true);
-              }
-            },
-          }
-        );
+        toast(name + ' deleted.', false, {
+          label: 'Undo',
+          run: () => {
+            try {
+              const restored = restoreClientData(state.clients, state.courses, previous.client, previous.courses);
+              state.clients = restored.clients;
+              state.courses = restored.courses;
+              populateClientOptions();
+              saveAndRender();
+              openDashboard(previous.client.name, 'all');
+              toast('Client restored.');
+            } catch (error) {
+              toast(error.message, true);
+            }
+          },
+        });
     },
     true
   );
 }
 
+/* ---------- Calendar dialog ---------- */
 function calendarLabels() {
   const name = $('#calendar-name').value;
-  for (const number of [1, 2]) {
-    $('#session-' + number + '-start-label').textContent = name + '-' + number + ' starts';
-    $('#session-' + number + '-end-label').textContent = name + '-' + number + ' ends';
+  for (const n of [1, 2]) {
+    $('#session-' + n + '-start-label').textContent = name + ' ' + n + ' starts';
+    $('#session-' + n + '-end-label').textContent = name + ' ' + n + ' ends';
   }
 }
 function clearCalendarForm() {
@@ -1145,37 +725,20 @@ function clearCalendarForm() {
 }
 function renderCalendarList() {
   $('#calendar-list').innerHTML = state.calendar.length
-    ? state.calendar
+    ? sortedCalendar()
+        .reverse()
         .map(
-          (semester) =>
-            '<div class="calendar-entry"><span><strong>' +
-            semester.name +
-            ' ' +
-            semester.year +
-            '</strong><small>' +
-            formatDate(semester.sessions[0].start) +
-            ' – ' +
-            formatDate(semester.sessions[1].end) +
-            '</small></span><div><button type="button" class="icon-button" data-calendar-edit="' +
-            semester.id +
-            '" aria-label="Edit ' +
-            semester.name +
-            ' ' +
-            semester.year +
-            '">' +
-            icon('edit') +
-            '</button><button type="button" class="icon-button" data-calendar-delete="' +
-            semester.id +
-            '" aria-label="Delete ' +
-            semester.name +
-            ' ' +
-            semester.year +
-            '">' +
-            icon('trash') +
-            '</button></div></div>'
+          (s) =>
+            `<div class="calendar-entry"><span><strong>${s.name} ${s.year}</strong><small>${formatDate(s.sessions[0].start)} – ${formatDate(
+              s.sessions[1].end
+            )}</small></span><div><button type="button" class="icon-button" data-calendar-edit="${s.id}" aria-label="Edit ${s.name} ${
+              s.year
+            }">${icon('edit')}</button><button type="button" class="icon-button danger" data-calendar-delete="${s.id}" aria-label="Delete ${
+              s.name
+            } ${s.year}">${icon('trash')}</button></div></div>`
         )
         .join('')
-    : '<p class="calendar-empty">No dates added yet. Set the start and end dates for both sessions below.</p>';
+    : '<p class="calendar-empty">No dates yet. Set the start and end dates for both sessions below.</p>';
 }
 function openCalendar() {
   clearCalendarForm();
@@ -1183,7 +746,7 @@ function openCalendar() {
   $('#calendar-dialog').showModal();
 }
 function editCalendar(id) {
-  const semester = state.calendar.find((item) => item.id === id);
+  const semester = semesterById(id);
   if (!semester) return;
   editingCalendar = id;
   $('#calendar-name').value = semester.name;
@@ -1198,11 +761,11 @@ function editCalendar(id) {
   $('#calendar-name').focus();
 }
 function deleteCalendar(id) {
-  const semester = state.calendar.find((item) => item.id === id);
+  const semester = semesterById(id);
   confirmAction(
-    'Remove ' + semester.name + ' dates?',
+    `Remove ${semester.name} ${semester.year} dates?`,
     'This removes these calendar dates. Your courses and payments are kept.',
-    'Remove Dates',
+    'Remove dates',
     () => {
       state.calendar = state.calendar.filter((item) => item.id !== id);
       clearCalendarForm();
@@ -1228,20 +791,15 @@ $('#calendar-form').addEventListener('submit', (event) => {
     ],
   };
   try {
-    const old = state.calendar.find((item) => item.id === editingCalendar);
+    const old = semesterById(editingCalendar);
     if (old)
       semester.sessions = semester.sessions.map((session, i) => {
-        const previous = old.sessions[i];
-        if (
-          previous.term === session.term &&
-          previous.start === session.start &&
-          previous.end === session.end
-        )
-          return { ...previous, ...session };
-        return session;
+        const prev = old.sessions[i];
+        return prev.term === session.term && prev.start === session.start && prev.end === session.end
+          ? { ...prev, ...session }
+          : session;
       });
-    const existing = state.calendar.filter((item) => item.id !== editingCalendar);
-    state.calendar = validateCalendar([...existing, semester]);
+    state.calendar = validateCalendar([...state.calendar.filter((item) => item.id !== editingCalendar), semester]);
     clearCalendarForm();
     renderCalendarList();
     saveAndRender();
@@ -1252,6 +810,142 @@ $('#calendar-form').addEventListener('submit', (event) => {
   }
 });
 
+/* ---------- Events ---------- */
+document.addEventListener('click', (event) => {
+  const menu = $('#workspace-menu');
+  if (menu.open && (!menu.contains(event.target) || event.target.closest('.menu-panel button'))) menu.open = false;
+  const button = event.target.closest('button');
+  if (!button) return;
+  const action = button.dataset.action;
+  if (button.dataset.close) $('#' + button.dataset.close).close();
+  if (button.dataset.view) {
+    state.view = button.dataset.view;
+    renderResults();
+  }
+  if (button.dataset.term) {
+    state.filters.term = button.dataset.term;
+    state.selected.clear();
+    renderDashboard();
+  }
+  if (button.dataset.scope) {
+    if (button.closest('#client-scope')) state.clientScope = button.dataset.scope;
+    else state.libraryScope = button.dataset.scope;
+    renderAll();
+  }
+  if (button.dataset.year) {
+    state.calendarYear = Number(button.dataset.year);
+    renderAll();
+  }
+  if (action === 'archive-client') {
+    const client = clientByName(state.student);
+    if (client) {
+      client.archived = !client.archived;
+      saveAndRender();
+      toast(client.archived ? 'Client archived. Find them under Clients → Archived.' : 'Client restored');
+    }
+  }
+  if (action === 'grade-scale') $('#grade-dialog').showModal();
+  if (action === 'add-course') openCourse();
+  if (action === 'add-client') openClient();
+  if (action === 'edit-client') openClient(state.student);
+  if (action === 'delete-client') deleteClient(state.student);
+  if (action === 'calendar') openCalendar();
+  if (action === 'show-all-semesters') openDashboard(state.student, 'all');
+  if (action === 'clear-filters' || button.id === 'clear-filters') {
+    resetFilters();
+    renderDashboard();
+  }
+  if (button.dataset.calendarEdit) editCalendar(button.dataset.calendarEdit);
+  if (button.dataset.calendarDelete) deleteCalendar(button.dataset.calendarDelete);
+  if (button.dataset.edit) openCourse(button.dataset.edit);
+  if (button.dataset.delete) deleteCourses([button.dataset.delete]);
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && $('#workspace-menu').open) {
+    $('#workspace-menu').open = false;
+    $('#workspace-menu summary').focus();
+  }
+});
+$('#search').addEventListener('input', (event) => {
+  state.filters.search = event.target.value;
+  state.selected.clear();
+  renderResults();
+});
+document.querySelectorAll('[data-filter]').forEach((select) =>
+  select.addEventListener('change', (event) => {
+    state.filters[event.target.dataset.filter] = event.target.value || 'all';
+    state.selected.clear();
+    renderResults();
+  })
+);
+$('#semester-selector').addEventListener('change', (event) => openDashboard(state.student, event.target.value));
+$('#course-results').addEventListener('change', (event) => {
+  const target = event.target;
+  if (target.dataset.field) {
+    const course = state.courses.find((item) => item.id === target.dataset.id);
+    if (!course) return;
+    if (target.dataset.field === 'paymentAmount') {
+      if (!target.validity.valid) {
+        target.reportValidity();
+        target.value = course.paymentAmount ?? '';
+        return;
+      }
+      course.paymentAmount = target.value === '' ? null : Math.round(Number(target.value) * 100) / 100;
+    } else if (target.dataset.field === 'status') {
+      Object.assign(course, withStatusHistory(course, { ...course, status: target.value }));
+    } else course[target.dataset.field] = target.value;
+    saveAndRender();
+    document
+      .querySelector(`[data-id="${target.dataset.id}"][data-field="${target.dataset.field}"]`)
+      ?.focus({ preventScroll: true });
+  }
+  if (target.dataset.select) {
+    if (target.checked) state.selected.add(target.dataset.select);
+    else state.selected.delete(target.dataset.select);
+    renderResults();
+    document.querySelector(`[data-select="${target.dataset.select}"]`)?.focus({ preventScroll: true });
+  }
+  if (target.hasAttribute('data-select-all')) {
+    const tableIndex = [...document.querySelectorAll('.course-table')].indexOf(target.closest('table'));
+    const ids = [...target.closest('table').querySelectorAll('[data-select]')].map((input) => input.dataset.select);
+    ids.forEach((id) => (target.checked ? state.selected.add(id) : state.selected.delete(id)));
+    renderResults();
+    document.querySelectorAll('[data-select-all]')[tableIndex]?.focus({ preventScroll: true });
+  }
+});
+$('#clear-selection').addEventListener('click', () => {
+  state.selected.clear();
+  renderResults();
+});
+$('#apply-bulk').addEventListener('click', () => {
+  const value = $('#bulk-status').value;
+  state.courses.forEach((course) => {
+    if (state.selected.has(course.id)) Object.assign(course, withStatusHistory(course, { ...course, status: value }));
+  });
+  const count = state.selected.size;
+  state.selected.clear();
+  saveAndRender();
+  toast(countLabel(count, 'course') + ' updated');
+});
+$('#delete-bulk').addEventListener('click', () => deleteCourses([...state.selected]));
+$('#confirm-action').addEventListener('click', () => {
+  const callback = confirmCallback;
+  $('#confirm-dialog').close();
+  confirmCallback = null;
+  callback?.();
+});
+$('#confirm-dialog').addEventListener('close', () => (confirmCallback = null));
+for (const id of ['client-search', 'library-search']) $('#' + id).addEventListener('input', renderAll);
+document.querySelectorAll('dialog').forEach((dialog) =>
+  dialog.addEventListener('click', (event) => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)
+      dialog.close();
+  })
+);
+
+/* ---------- Backups and imports ---------- */
 function exportData(data, label = 'backup') {
   const blob = new Blob([JSON.stringify({ ...data, exportedAt: new Date().toISOString() }, null, 2)], {
     type: 'application/json',
@@ -1263,6 +957,78 @@ function exportData(data, label = 'backup') {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+$('#export-button').addEventListener('click', () => exportData(backupData()));
+$('#import-button').addEventListener('click', () => $('#import-file').click());
+function importCourseList(list) {
+  const { client, added, updated, skipped } = importClientCourses(state.clients, state.courses, list);
+  if (!added && !updated) {
+    toast('No changes to courses for ' + client.name + '.');
+    return;
+  }
+  confirmAction(
+    'Import courses for ' + client.name + '?',
+    `${added} new, ${updated} with details filled in, ${skipped} skipped.`,
+    'Import courses',
+    () => {
+      try {
+        const result = importClientCourses(state.clients, state.courses, list);
+        state.clients = result.clients;
+        state.courses = result.courses;
+        if (saveAndRender()) {
+          openDashboard(result.client.name, 'all');
+          toast('Imported courses for ' + result.client.name);
+        }
+      } catch (error) {
+        toast(error.message, true);
+      }
+    }
+  );
+}
+$('#import-file').addEventListener('change', async (event) => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  try {
+    if (file.size > 5 * 1024 * 1024) throw new Error('Choose a backup smaller than 5 MB.');
+    const parsed = JSON.parse(await file.text());
+    if (parsed?.type === 'course-list' && parsed.version === 1) {
+      importCourseList(parsed);
+      return;
+    }
+    if (parsed?.type === 'tracker-records') {
+      const merged = mergePackage(backupData(), parsed);
+      confirmAction(
+        'Import private records?',
+        merged.courses.length - state.courses.length + ' course records will be added. Previously imported batches are skipped.',
+        'Import records',
+        () => {
+          Object.assign(state, mergePackage(backupData(), parsed));
+          resetFilters();
+          saveAndRender();
+          toast('Records imported');
+        }
+      );
+      return;
+    }
+    const backup = readWorkspace(parsed);
+    confirmAction(
+      'Restore this backup?',
+      `Replace the workspace with ${backup.clients.length} clients, ${backup.courses.length} course records, and its academic calendar. Export your current workspace first to keep a copy.`,
+      'Restore backup',
+      () => {
+        Object.assign(state, backup, { student: 'all' });
+        resetFilters();
+        saveAndRender();
+        location.hash = '#dashboard';
+        toast('Backup restored');
+      }
+    );
+  } catch (error) {
+    toast(error instanceof SyntaxError ? 'This file is not valid JSON. Choose an exported tracker backup.' : error.message, true);
+  }
+});
+
+/* ---------- Storage connection ---------- */
 function browserImportId() {
   const key = 'course-ledger:import-id';
   let id = localStorage.getItem(key);
@@ -1278,15 +1044,11 @@ function localSnapshot() {
 }
 async function openLocal() {
   const data = localSnapshot() ?? emptyWorkspace();
-  const response = await fetch('/local-records.json', {
-    cache: 'no-store',
-    headers: { 'X-Course-Preview': '1' },
-  });
+  const response = await fetch('/local-records.json', { cache: 'no-store', headers: { 'X-Course-Preview': '1' } });
   if (response.status === 404) return data;
   if (!response.ok) throw new Error('Could not read the local records.');
   const merged = mergePackage(data, await response.json());
-  if (merged.imports.length !== data.imports.length)
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+  if (merged.imports.length !== data.imports.length) localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
   return merged;
 }
 function lock() {
@@ -1295,24 +1057,19 @@ function lock() {
   $('#toast').hidden = true;
   document.querySelectorAll('dialog[open]').forEach((d) => d.close());
   $('#app-shell').hidden = true;
-  Object.assign(state, emptyWorkspace(), {
-    student: 'all',
-    semester: 'all',
-    editing: null,
-    editingClient: null,
-    storageFailed: false,
-  });
+  Object.assign(state, emptyWorkspace(), { student: 'all', semester: 'all', editing: null, editingClient: null, storageFailed: false });
   state.selected.clear();
   for (const id of [
-    'dashboard-page',
+    'dashboard-cards',
+    'client-tabs',
+    'client-overview',
+    'term-chips',
     'directory-list',
     'history-list',
     'history-stats',
-    'client-overview',
     'course-results',
     'course-history',
     'calendar-page',
-    'record-client',
     'course-student',
     'account-info',
   ])
@@ -1332,16 +1089,10 @@ const storage = connectStorage({
     state.selected.clear();
     ready = true;
     populateControls();
-    if (wasReady)
-      document.querySelectorAll('[data-filter]').forEach((el) => {
-        el.value = state.filters[el.dataset.filter];
-      });
     route(wasReady);
     let canMigrate = false;
     try {
-      canMigrate = Boolean(
-        owner && localStorage.getItem(STORAGE_KEY) && !data.imports.includes(browserImportId())
-      );
+      canMigrate = Boolean(owner && localStorage.getItem(STORAGE_KEY) && !data.imports.includes(browserImportId()));
     } catch {}
     $('#migration-notice').hidden = !canMigrate;
   },
@@ -1372,10 +1123,6 @@ $('#migrate-browser').onclick = () => {
     toast(error.message, true);
   }
 };
-for (const id of ['client-search', 'client-scope', 'library-search', 'library-scope'])
-  $('#' + id).addEventListener(id.endsWith('search') ? 'input' : 'change', renderAll);
-$('#record-client').onchange = (event) => openRecords(event.target.value, state.semester);
-$('#semester-selector').onchange = (event) => openRecords(state.student, event.target.value);
 window.addEventListener('hashchange', () => {
   if (ready) {
     route();

@@ -90,13 +90,30 @@ function defaultTerm(semesterId) {
 const semesterParam = (id = state.semester) => (id === defaultSemester() ? undefined : id);
 const workingSemester = () =>
   state.semester !== 'all' ? semesterById(state.semester) : currentSemester(state.calendar, todayISO());
-const inSemester = (rows) =>
-  state.semester === 'all' ? rows : semesterById(state.semester) ? coursesForSemester(rows, semesterById(state.semester)) : [];
+const courseWithDefaults = (course) => {
+  if (course.term && course.year !== null) return course;
+  const client = clientByName(course.student);
+  if (!client) return course;
+  return {
+    ...course,
+    term: course.term || (course.year === null ? client.terms[0] || '' : ''),
+    year: course.year ?? client.year,
+  };
+};
+const inSemester = (rows) => {
+  const sem = semesterById(state.semester);
+  if (state.semester === 'all') return rows;
+  if (!sem) return [];
+  return rows.filter((r) => coursesForSemester([courseWithDefaults(r)], sem).length > 0);
+};
 const termScopeRows = (rows) =>
-  state.filters.term === 'all' ? rows : filterCourses(rows, { term: state.filters.term });
+  state.filters.term === 'all'
+    ? rows
+    : rows.filter((r) => filterCourses([courseWithDefaults(r)], { term: state.filters.term }).length > 0);
 const scopeRows = () =>
   inSemester(state.courses).filter((c) => state.student === 'all' || c.student === state.student);
-const visibleCourses = () => filterCourses(scopeRows(), state.filters, state.student);
+const visibleCourses = () =>
+  scopeRows().filter((r) => filterCourses([courseWithDefaults(r)], state.filters, state.student).length > 0);
 function tabClients() {
   const sem = semesterById(state.semester);
   const rows = termScopeRows(inSemester(state.courses));
@@ -669,7 +686,16 @@ $('#client-form').addEventListener('submit', (event) => {
       previous ? state.clients.map((item) => (item.name === previous ? client : item)) : [...state.clients, client]
     );
     const courses = validateCourses(
-      state.courses.map((course) => (course.student === previous ? { ...course, student: name } : course)),
+      state.courses.map((course) => {
+        if (course.student !== previous) return course;
+        return {
+          ...course,
+          student: name,
+          term: course.term || client.terms[0] || '',
+          year: course.year ?? client.year,
+          paymentAmount: course.paymentAmount ?? client.rate,
+        };
+      }),
       clients
     );
     state.clients = clients;

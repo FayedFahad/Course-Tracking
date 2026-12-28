@@ -1386,6 +1386,21 @@ input[type='checkbox'] {
   border-color: transparent;
   color: var(--warm);
 }
+.field-select.is-danger {
+  background-color: var(--danger-soft);
+  border-color: transparent;
+  color: var(--danger);
+}
+.field-select.is-info {
+  background-color: var(--blue-soft);
+  border-color: transparent;
+  color: var(--blue);
+}
+.field-select.is-planned {
+  background-color: var(--term-2-soft);
+  border-color: transparent;
+  color: var(--term-2);
+}
 .field-select.is-grade {
   background-color: var(--accent-soft);
   border-color: transparent;

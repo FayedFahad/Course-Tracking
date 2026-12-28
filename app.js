@@ -334,11 +334,23 @@ function fieldSelect(course, field) {
   if (field === 'term' && value)
     tone += value.endsWith('-1') ? ' is-term-1' : value.endsWith('-2') ? ' is-term-2' : ' is-term';
   if (field === 'degree' && value) tone += ' is-term';
-  if (field === 'status' && value === 'Completed') tone += ' is-good';
-  if (field === 'status' && metrics([course]).inProgress) tone += ' is-warm';
-  if (field === 'grade' && value) tone += ' is-grade';
-  if (['paymentStatus', 'paidToFahad'].includes(field) && ['Paid', 'Paid in advance'].includes(value)) tone += ' is-good';
-  if (['paymentStatus', 'paidToFahad'].includes(field) && ['Unpaid', 'Pending', 'Partial'].includes(value)) tone += ' is-warm';
+  if (field === 'status') {
+    if (value === 'Completed') tone += ' is-good';
+    else if (metrics([course]).inProgress) tone += ' is-warm';
+    else if (value === 'Registered') tone += ' is-info';
+    else if (value === 'Planned') tone += ' is-planned';
+  }
+  if (field === 'grade' && value) {
+    if (value === 'A+' || value === 'A') tone += ' is-good';
+    else if (value === 'A-') tone += ' is-grade';
+    else if (value === 'B+' || value === 'B') tone += ' is-info';
+    else tone += ' is-planned';
+  }
+  if (['paymentStatus', 'paidToFahad'].includes(field) && value) {
+    if (['Paid', 'Paid in advance'].includes(value)) tone += ' is-good';
+    else if (value === 'Unpaid') tone += ' is-danger';
+    else tone += ' is-warm';
+  }
   const label = `${config.label} for ${esc(course.course)}, ${esc(course.student)}`;
   return `<select class="field-select${tone}" data-id="${course.id}" data-field="${field}" aria-label="${label}"${
     field === 'degree' && degrees.length === 1 ? ' disabled' : ''

@@ -205,7 +205,7 @@ function route(refresh = false) {
     else a.removeAttribute('aria-current');
   });
   document.title =
-    (state.page === 'dashboard' && state.student !== 'all' ? state.student : TITLES[state.page]) + ' · Course Ledger';
+    (state.page === 'dashboard' && state.student !== 'all' ? state.student : TITLES[state.page]) + ' · TrackPace';
   renderAll();
 }
 

@@ -858,27 +858,6 @@ input[type='checkbox'] {
   background: color-mix(in oklab, var(--surface), transparent 78%);
   color: var(--surface);
 }
-.view-switch {
-  display: inline-flex;
-  flex: none;
-  padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-}
-.view-switch button {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 30px;
-  border-radius: 7px;
-  color: var(--muted);
-}
-.view-switch button[aria-pressed='true'] {
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
-
 /* Client overview */
 .client-overview {
   display: flex;
@@ -921,7 +900,6 @@ input[type='checkbox'] {
 .table-panel,
 .panel,
 .client-overview,
-.course-card,
 .semester-card,
 .summary-strip {
   background: var(--glass);
@@ -950,13 +928,11 @@ input[type='checkbox'] {
   animation-delay: 135ms;
 }
 .card:hover,
-.course-card:hover,
 .semester-card:hover {
   transform: translateY(-2px);
   box-shadow: var(--glass-shadow-hover);
   border-color: color-mix(in oklab, var(--accent), var(--glass-border) 68%);
 }
-.course-card,
 .semester-card {
   transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s;
 }
@@ -1459,71 +1435,6 @@ input[type='checkbox'] {
 .row-actions .icon {
   width: 16px;
   height: 16px;
-}
-.course-group + .course-group {
-  margin-top: 20px;
-}
-.course-group-heading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
-  font: 600 16px var(--display);
-}
-.course-group-heading .count {
-  color: var(--muted);
-  font: 500 13px var(--sans);
-}
-
-/* Cards view */
-.course-card-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-  gap: 14px;
-}
-.course-card {
-  display: grid;
-  gap: 14px;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-.course-card-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-}
-.course-card-fields {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px 12px;
-}
-.card-field {
-  display: grid;
-  gap: 4px;
-}
-.card-field > span {
-  color: var(--muted);
-  font-size: 12px;
-}
-.card-field .field-select {
-  width: 100%;
-}
-.course-card-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-}
-.check {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--muted);
-  font-size: 13px;
 }
 .empty-state,
 .blank {
@@ -2263,10 +2174,6 @@ legend {
   .theme-toggle span {
     display: none;
   }
-  .view-switch button {
-    width: 40px;
-    height: 38px;
-  }
   .filters .segmented button,
   .year-tabs button {
     min-height: 38px;
@@ -2358,7 +2265,6 @@ legend {
     animation: none !important;
   }
   .card:hover,
-  .course-card:hover,
   .semester-card:hover,
   .brand:hover .brand-mark,
   .theme-toggle:hover .icon,

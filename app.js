@@ -54,7 +54,6 @@ const state = {
   semester: 'all',
   student: 'all',
   filters: { ...DEFAULT_FILTERS },
-  view: window.matchMedia('(max-width: 760px)').matches ? 'cards' : 'table',
   selected: new Set(),
   editing: null,
   editingClient: null,
@@ -381,22 +380,6 @@ function renderTable(courses) {
     )
     .join('')}</tbody></table></div>`;
 }
-function renderCardsView(courses) {
-  return `<div class="course-card-grid">${courses
-    .map(
-      (course) => `<article class="course-card">
-      <div class="course-card-heading"><button class="course-link" data-edit="${course.id}"><b>${esc(course.course)}</b>${
-        course.title ? `<small>${esc(course.title)}</small>` : ''
-      }</button>${studentBadge(course.student)}</div>
-      <div class="course-card-fields">${['term', 'status', 'grade', 'paymentStatus', 'paidToFahad']
-        .map((f) => `<div class="card-field"><span>${fieldConfig[f].label}</span>${fieldSelect(course, f)}</div>`)
-        .join('')}<div class="card-field"><span>Amount</span>${amountInput(course)}</div></div>
-      <div class="course-card-footer"><label class="check"><input type="checkbox" data-select="${course.id}"${
-        state.selected.has(course.id) ? ' checked' : ''
-      }> Select</label>${actionButtons(course)}</div></article>`
-    )
-    .join('')}</div>`;
-}
 const emptyState = (symbol, title, text, action, label) =>
   `<div class="empty-state">${icon(symbol)}<h2>${title}</h2><p>${text}</p>${
     action ? `<button class="button button-primary" data-action="${action}">${label}</button>` : ''
@@ -423,18 +406,6 @@ function renderResults() {
     results.innerHTML = hasFilters
       ? emptyState('search', 'No matching courses', 'Try a different search or clear your filters.', 'clear-filters', 'Clear filters')
       : emptyState('book', 'No courses yet', 'Add a course to start tracking progress, grades, and payments.', 'add-course', 'Add course');
-  else if (state.view === 'cards') results.innerHTML = renderCardsView(courses);
-  else if (state.view === 'groups')
-    results.innerHTML = state.clients
-      .map((client) => {
-        const group = courses.filter((c) => c.student === client.name);
-        return group.length
-          ? `<section class="course-group"><h2 class="course-group-heading"><i class="dot ${client.color}" aria-hidden="true"></i>${esc(
-              client.name
-            )}<span class="count">${countLabel(group.length, 'course')}</span></h2>${renderTable(group)}</section>`
-          : '';
-      })
-      .join('');
   else results.innerHTML = renderTable(courses);
   document.querySelectorAll('[data-select-all]').forEach((input) => {
     const ids = [...input.closest('table').querySelectorAll('[data-select]')].map((c) => c.dataset.select);
@@ -442,7 +413,6 @@ function renderResults() {
     input.checked = selected === ids.length && selected > 0;
     input.indeterminate = selected > 0 && selected < ids.length;
   });
-  document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === state.view)));
   $('#bulk-toolbar').hidden = state.selected.size === 0;
   $('#selection-count').textContent = state.selected.size + ' selected';
 }
@@ -980,10 +950,6 @@ document.addEventListener('click', (event) => {
   if (!button) return;
   const action = button.dataset.action;
   if (button.dataset.close) $('#' + button.dataset.close).close();
-  if (button.dataset.view) {
-    state.view = button.dataset.view;
-    renderResults();
-  }
   if (button.dataset.term) {
     state.filters.term = button.dataset.term;
     state.selected.clear();

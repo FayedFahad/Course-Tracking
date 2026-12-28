@@ -332,7 +332,8 @@ function fieldSelect(course, field) {
   const value = field === 'degree' && degrees.length === 1 ? degrees[0].degree : course[field];
   const allowed = field === 'degree' && degrees.length > 1 ? degrees.map((d) => d.degree) : config.values;
   let tone = !value ? ' is-empty' : '';
-  if (field === 'term' && value) tone += ' is-term';
+  if (field === 'term' && value)
+    tone += value.endsWith('-1') ? ' is-term-1' : value.endsWith('-2') ? ' is-term-2' : ' is-term';
   if (field === 'degree' && value) tone += ' is-term';
   if (field === 'status' && value === 'Completed') tone += ' is-good';
   if (field === 'status' && metrics([course]).inProgress) tone += ' is-warm';

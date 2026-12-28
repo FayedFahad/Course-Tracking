@@ -176,7 +176,17 @@ export function renderCards({ rows, clients, selected, allCourses, semester, sem
     `<strong class="good">${data.completed}</strong><span class="chip good">${pct(data.completed, data.total)}% of ${data.total}</span>`,
     list(
       [
-        ...groups.slice(0, 3).map((g) => bar(esc(g.label), `<b>${g.done}</b>/${g.total} <em>${pct(g.done, g.total)}%</em>`, pct(g.done, g.total))),
+        ...groups
+          .slice(0, 3)
+          .map((g) => {
+            const tone = g.key.endsWith('-1') ? 'term-1' : g.key.endsWith('-2') ? 'term-2' : '';
+            return bar(
+              `${tone ? dot(tone) : ''}${esc(g.label)}`,
+              `<b>${g.done}</b>/${g.total} <em>${pct(g.done, g.total)}%</em>`,
+              pct(g.done, g.total),
+              tone
+            );
+          }),
         more(groups.length - 3, 'period'),
       ],
       'Nothing recorded yet.'

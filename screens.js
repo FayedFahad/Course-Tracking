@@ -252,7 +252,7 @@ export function renderDirectory(state, query, filter) {
         periods.join(' · ') || (client.degree ? client.degree + '’s degree' : 'No semester assigned')
       )}</small></span>
       ${client.archived ? '<span class="chip muted">Archived</span>' : '<span></span>'}
-      <span class="client-fig"><b>${rows.length}</b> courses</span>
+      <span class="client-fig"><b>${rows.length}</b> ${rows.length === 1 ? 'course' : 'courses'}</span>
       <span class="client-fig"><b>${data.completed}</b> completed</span>
       <span class="client-fig"><b>${data.cgpa?.toFixed(2) ?? '—'}</b> CGPA</span>
       ${icon('arrow')}</a>`;
@@ -287,8 +287,8 @@ export function renderHistory(courses, query, mode) {
     .map(
       (g) => `<details class="history-row"><summary>
         <span class="history-name"><b>${esc(g.code)}</b><small>${esc(g.title || 'Title not recorded')}</small></span>
-        <span class="history-fig"><b>${g.rows.length}</b> attempts</span>
-        <span class="history-fig"><b>${g.clients.size}</b> clients</span>
+        <span class="history-fig"><b>${g.rows.length}</b> ${g.rows.length === 1 ? 'attempt' : 'attempts'}</span>
+        <span class="history-fig"><b>${g.clients.size}</b> ${g.clients.size === 1 ? 'client' : 'clients'}</span>
         <span class="chip ${g.completed > 1 ? 'accent' : g.completed ? 'good' : 'muted'}">${g.completed > 1 ? icon('repeat') : ''}${g.completed} completed</span>
         ${icon('chevron')}</summary>
         <div class="attempts">${g.rows

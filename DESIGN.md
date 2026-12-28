@@ -1,15 +1,15 @@
-# Course Ledger interface
+# TrackPace interface — Architectural Ledger
 
-The workspace defaults to a light day canvas (`#f4f5f8`) with white cards, indigo accents, and semantic green/amber status pills, paired with a persistent dark night mode (`#0f1219`).
+TrackPace uses an **Architectural Ledger** visual system: a committed deep slate-teal shell (`#112a30` day / `#081316` night) over crisp architectural vellum (`#f4f7f6` day / `#0b1417` night), hairline borders, and action-only cobalt-teal (`#0f6b75` / `#38b2ac`) controls.
 
 ## Layout
 
-A sticky top navigation bar holds the brand, four primary destinations (**Dashboard**, **Clients**, **Courses**, **Calendar**), a sync status indicator, a direct Day/Night mode toggle, and the workspace menu (account, export, import).
+A full-width sticky deep slate-teal navigation bar anchors the TrackPace **T›** brand mark, four primary destinations (**Dashboard**, **Clients**, **Courses**, **Calendar**), sync status, direct Day/Night toggle, and workspace menu.
 
-**Dashboard** combines the client tabs, view switcher (table, cards, client-grouped), four summary cards (Degree courses, Completed, In progress, Payments settled), inline filter bar, and editable course table in one view scoped by semester and client.
+**Dashboard** brings semester scope, client tabs, layout switcher (table, cards, client-grouped), four summary cards with uppercase micro-spec headers and live progress/settlement bars, inline filters, and editable course records into one working view.
 
-**Clients** lists active and archived client profiles. **Courses** shows all-time completion totals and expandable course-code history. **Calendar** organizes UMPI YourPace sessions and deadlines by academic year.
+**Clients** lists active and archived profiles with degree defaults. **Courses** aggregates all-time completions by course code. **Calendar** organizes UMPI YourPace sessions and deadlines by academic year.
 
 ## Typography and color
 
-Space Grotesk is used for page titles, card figures, and section headings. Public Sans is used for navigation, tables, dates, and form controls. Both fonts are packaged locally. Core light and dark color tokens are defined in `styles.css` and applied before paint by `theme.js`.
+**Public Sans** serves as the single workhorse typeface across headings, card totals, navigation, tables, and forms, with `font-variant-numeric: tabular-nums` globally for aligned figures and dates. Semantic emerald (`#137a52` / `#52d198`), signal ochre (`#b86207` / `#f2aa52`), and danger (`#b8322a` / `#ff8278` with `--danger-ink`) tokens are defined in `styles.css` and applied pre-paint by `theme.js`.

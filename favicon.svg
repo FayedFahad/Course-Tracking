@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
   <defs>
     <linearGradient id="tp-bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#5d61ec" />
-      <stop offset="100%" stop-color="#3c40c6" />
+      <stop offset="0%" stop-color="#147e8a" />
+      <stop offset="100%" stop-color="#0b5159" />
     </linearGradient>
   </defs>
   <rect width="48" height="48" rx="12" fill="url(#tp-bg)" />

@@ -19,7 +19,7 @@
     const theme = value === 'day' || value === 'night' ? value : prefersNight() ? 'night' : 'day';
     root.dataset.theme = theme;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = theme === 'day' ? '#f4f5f8' : '#0f1219';
+    if (meta) meta.content = theme === 'day' ? '#112a30' : '#081316';
     updateButtons();
   }
 

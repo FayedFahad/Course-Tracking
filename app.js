@@ -340,14 +340,9 @@ function fieldSelect(course, field) {
   if (['paymentStatus', 'paidToFahad'].includes(field) && ['Paid', 'Paid in advance'].includes(value)) tone += ' is-good';
   if (['paymentStatus', 'paidToFahad'].includes(field) && ['Unpaid', 'Pending', 'Partial'].includes(value)) tone += ' is-warm';
   const label = `${config.label} for ${esc(course.course)}, ${esc(course.student)}`;
-  const select = `<select class="field-select${tone}" data-id="${course.id}" data-field="${field}" aria-label="${label}"${
+  return `<select class="field-select${tone}" data-id="${course.id}" data-field="${field}" aria-label="${label}"${
     field === 'degree' && degrees.length === 1 ? ' disabled' : ''
   }>${options(allowed, value, config.empty)}</select>`;
-  return field === 'term'
-    ? `<div class="term-field">${select}<button class="year-hint" data-edit="${course.id}" aria-label="Edit year for ${esc(
-        course.course
-      )}">${course.year || 'Set year'}</button></div>`
-    : select;
 }
 const amountInput = (course) =>
   `<span class="amount-control"><span aria-hidden="true">$</span><input class="amount-field" type="number" inputmode="decimal" min="0" max="100000000" step="0.01" value="${
@@ -364,10 +359,9 @@ const actionButtons = (course) =>
 
 function renderTable(courses) {
   const all = courses.length && courses.every((c) => state.selected.has(c.id));
-  const showDegree = courses.some((c) => clientDegrees(clientByName(c.student)).length > 1 || c.degree);
   return `<div class="table-panel"><table class="course-table"><thead><tr>
     <th class="col-select"><input type="checkbox" data-select-all aria-label="Select all visible courses"${all ? ' checked' : ''}></th>
-    <th class="col-number">#</th><th>Course</th><th>Client</th>${showDegree ? '<th>Degree</th>' : ''}<th>Term</th><th>Status</th><th>Grade</th><th>Payment</th>
+    <th class="col-number">#</th><th>Course</th><th>Client</th><th>Term</th><th>Status</th><th>Grade</th><th>Payment</th>
     <th class="col-amount">Amount</th><th>To Fahad</th><th class="col-actions"><span class="sr-only">Actions</span></th>
   </tr></thead><tbody>${courses
     .map(
@@ -380,7 +374,6 @@ function renderTable(courses) {
         course.title ? `<small>${esc(course.title)}</small>` : ''
       }</button></td>
       <td>${studentBadge(course.student)}</td>
-      ${showDegree ? `<td>${fieldSelect(course, 'degree')}</td>` : ''}
       <td>${fieldSelect(course, 'term')}</td><td>${fieldSelect(course, 'status')}</td><td>${fieldSelect(course, 'grade')}</td>
       <td>${fieldSelect(course, 'paymentStatus')}</td><td class="col-amount">${amountInput(course)}</td>
       <td>${fieldSelect(course, 'paidToFahad')}</td><td class="col-actions">${actionButtons(course)}</td></tr>`
@@ -389,20 +382,18 @@ function renderTable(courses) {
 }
 function renderCardsView(courses) {
   return `<div class="course-card-grid">${courses
-    .map((course) => {
-      const showDegree = clientDegrees(clientByName(course.student)).length > 1 || course.degree;
-      const fields = [...(showDegree ? ['degree'] : []), 'term', 'status', 'grade', 'paymentStatus', 'paidToFahad'];
-      return `<article class="course-card">
+    .map(
+      (course) => `<article class="course-card">
       <div class="course-card-heading"><button class="course-link" data-edit="${course.id}"><b>${esc(course.course)}</b>${
         course.title ? `<small>${esc(course.title)}</small>` : ''
       }</button>${studentBadge(course.student)}</div>
-      <div class="course-card-fields">${fields
+      <div class="course-card-fields">${['term', 'status', 'grade', 'paymentStatus', 'paidToFahad']
         .map((f) => `<div class="card-field"><span>${fieldConfig[f].label}</span>${fieldSelect(course, f)}</div>`)
         .join('')}<div class="card-field"><span>Amount</span>${amountInput(course)}</div></div>
       <div class="course-card-footer"><label class="check"><input type="checkbox" data-select="${course.id}"${
         state.selected.has(course.id) ? ' checked' : ''
-      }> Select</label>${actionButtons(course)}</div></article>`;
-    })
+      }> Select</label>${actionButtons(course)}</div></article>`
+    )
     .join('')}</div>`;
 }
 const emptyState = (symbol, title, text, action, label) =>

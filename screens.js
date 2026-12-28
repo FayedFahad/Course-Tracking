@@ -1,4 +1,4 @@
-import { metrics, GRADES } from './model.js';
+import { metrics, GRADES, clientDegrees } from './model.js';
 import { courseGroups, sessionAgenda } from './workspace.js';
 import { esc, icon, countLabel, dateText, periodLabel, initials, money } from './ui.js';
 
@@ -118,14 +118,22 @@ export function renderCards({ rows, clients, selected, allCourses, semester, sem
     const clientRows = allCourses.filter((row) => row.student === single.name);
     const all = metrics(clientRows);
     const aPlus = clientRows.filter((row) => row.grade === 'A+').length;
-    degreeBody = list(
-      [
-        `<li><span>Cumulative GPA</span><span class="badge">${all.cgpa?.toFixed(2) ?? 'Not graded'}</span></li>`,
-        `<li><span>Graded courses</span><b>${all.graded}${aPlus ? ` <small>+ ${aPlus} A+</small>` : ''} <small>of ${clientRows.length}</small></b></li>`,
-        `<li><span>Credits completed</span><b>${all.completed * 3}</b></li>`,
-      ],
-      ''
-    );
+    const degrees = clientDegrees(single);
+    const degreeItems =
+      degrees.length > 1
+        ? degrees.map((d) => {
+            const dRows = clientRows.filter((r) => r.degree === d.degree);
+            const dMetrics = metrics(dRows);
+            return `<li><span>${esc(d.degree)}’s <small>(${dRows.length})</small></span><span class="badge">${
+              dMetrics.cgpa == null ? 'Not graded' : dMetrics.cgpa.toFixed(2) + ' CGPA'
+            }</span></li>`;
+          })
+        : [
+            `<li><span>Cumulative GPA</span><span class="badge">${all.cgpa?.toFixed(2) ?? 'Not graded'}</span></li>`,
+            `<li><span>Graded courses</span><b>${all.graded}${aPlus ? ` <small>+ ${aPlus} A+</small>` : ''} <small>of ${clientRows.length}</small></b></li>`,
+            `<li><span>Credits completed</span><b>${all.completed * 3}</b></li>`,
+          ];
+    degreeBody = list(degreeItems, '');
   } else {
     degreeBody = list(
       [
@@ -141,12 +149,18 @@ export function renderCards({ rows, clients, selected, allCourses, semester, sem
     );
   }
   const clientCount = clients.filter((c) => byClient(c.name).length).length;
+  const singleDegrees = single ? clientDegrees(single) : [];
+  const singleNote = singleDegrees.length > 1
+    ? singleDegrees.map((d) => d.degree + '’s').join(' · ')
+    : singleDegrees.length === 1
+      ? singleDegrees[0].degree + '’s degree'
+      : 'Degree not set';
   const degree = card(
     'Degree courses',
     'book',
     'accent',
     `<strong>${data.total}</strong><span class="card-note">${
-      single ? esc(single.degree ? single.degree + '’s degree' : 'Degree not set') : countLabel(clientCount, 'client')
+      single ? esc(singleNote) : countLabel(clientCount, 'client')
     }</span>`,
     degreeBody
   );
@@ -210,16 +224,25 @@ export function renderCards({ rows, clients, selected, allCourses, semester, sem
 }
 
 export function renderClientOverview(client, rows) {
-  const degree = client.degree === 'Bachelor' ? 'Bachelor’s' : client.degree === 'Master' ? 'Master’s' : 'Degree not set';
-  const facts = [
-    degree,
-    client.terms.length ? client.terms.map(termShort).join(', ') : 'Terms not set',
-    client.year ?? 'Year not set',
-    client.rate == null ? 'Rate not set' : money(client.rate) + ' per course',
-  ];
+  const degrees = clientDegrees(client);
+  const facts =
+    degrees.length > 1
+      ? degrees.map((d) => {
+          const parts = [d.degree + '’s'];
+          if (d.terms.length) parts.push(d.terms.map(termShort).join(', '));
+          if (d.year) parts.push(d.year);
+          if (d.rate != null) parts.push(money(d.rate));
+          return parts.join(' · ');
+        })
+      : [
+          degrees[0]?.degree ? degrees[0].degree + '’s' : 'Degree not set',
+          client.terms.length ? client.terms.map(termShort).join(', ') : 'Terms not set',
+          client.year ?? 'Year not set',
+          client.rate == null ? 'Rate not set' : money(client.rate) + ' per course',
+        ];
   return `<span class="avatar ${client.color}" aria-hidden="true">${esc(initials(client.name))}</span>
     <div class="client-overview-text"><h2>${esc(client.name)}${client.archived ? ' <span class="chip muted">Archived</span>' : ''}</h2>
-    <p>${facts.map(esc).join(' · ')} · ${countLabel(rows.length, 'course')} on record</p></div>
+    <p>${facts.map(esc).join(degrees.length > 1 ? ' | ' : ' · ')} · ${countLabel(rows.length, 'course')} on record</p></div>
     <div class="client-overview-actions">
       <button class="button button-outline button-small" data-action="edit-client">${icon('edit')}Edit</button>
       <button class="button button-outline button-small" data-action="archive-client">${icon('archive')}${client.archived ? 'Restore' : 'Archive'}</button>

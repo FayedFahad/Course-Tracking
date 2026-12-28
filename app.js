@@ -1,5 +1,6 @@
 import {
   COLORS,
+  DEGREES,
   GRADE_LETTERS,
   TERMS,
   COURSE_TERMS,
@@ -7,6 +8,7 @@ import {
   PAYMENTS,
   FAHAD,
   DEFAULT_FILTERS,
+  clientDegrees,
   metrics,
   filterCourses,
   validateCourses,
@@ -79,41 +81,39 @@ function defaultSemester() {
   const next = list.find((s) => s.sessions[0].start > today);
   return next?.id || list.at(-1)?.id || 'all';
 }
-function defaultTerm(semesterId) {
-  const sem = semesterById(semesterId);
-  if (!sem) return 'all';
-  const today = todayISO();
-  const active = sem.sessions.find((s) => s.start <= today && today <= s.end);
-  const upcoming = sem.sessions.find((s) => s.start > today);
-  return (active || upcoming)?.term || 'all';
-}
 const semesterParam = (id = state.semester) => (id === defaultSemester() ? undefined : id);
 const workingSemester = () =>
   state.semester !== 'all' ? semesterById(state.semester) : currentSemester(state.calendar, todayISO());
-const courseWithDefaults = (course) => {
-  if (course.term && course.year !== null) return course;
+const courseWithYear = (course) => {
   const client = clientByName(course.student);
   if (!client) return course;
+  const degrees = clientDegrees(client);
   return {
     ...course,
-    term: course.term || (course.year === null ? client.terms[0] || '' : ''),
     year: course.year ?? client.year,
+    degree: course.degree || (degrees.length === 1 ? degrees[0].degree : ''),
   };
+};
+const courseForSemesterCheck = (course) => {
+  const base = courseWithYear(course);
+  if (base.term || course.year !== null) return base;
+  const client = clientByName(course.student);
+  return { ...base, term: client?.terms[0] || '' };
 };
 const inSemester = (rows) => {
   const sem = semesterById(state.semester);
   if (state.semester === 'all') return rows;
   if (!sem) return [];
-  return rows.filter((r) => coursesForSemester([courseWithDefaults(r)], sem).length > 0);
+  return rows.filter((r) => coursesForSemester([courseForSemesterCheck(r)], sem).length > 0);
 };
 const termScopeRows = (rows) =>
   state.filters.term === 'all'
     ? rows
-    : rows.filter((r) => filterCourses([courseWithDefaults(r)], { term: state.filters.term }).length > 0);
+    : rows.filter((r) => filterCourses([courseWithYear(r)], { term: state.filters.term }).length > 0);
 const scopeRows = () =>
   inSemester(state.courses).filter((c) => state.student === 'all' || c.student === state.student);
 const visibleCourses = () =>
-  scopeRows().filter((r) => filterCourses([courseWithDefaults(r)], state.filters, state.student).length > 0);
+  scopeRows().filter((r) => filterCourses([courseWithYear(r)], state.filters, state.student).length > 0);
 function tabClients() {
   const sem = semesterById(state.semester);
   const rows = termScopeRows(inSemester(state.courses));
@@ -196,7 +196,6 @@ function route(refresh = false) {
     state.semester = semester === 'all' ? 'all' : semesterById(semester)?.id || defaultSemester();
     resetFilters();
     if (COURSE_TERMS.includes(params.get('term'))) state.filters.term = params.get('term');
-    else if (!params.has('semester')) state.filters.term = defaultTerm(state.semester);
   }
   if (state.student !== 'all' && !clientByName(state.student)) state.student = 'all';
   if (state.semester !== 'all' && !semesterById(state.semester)) state.semester = defaultSemester();
@@ -299,6 +298,12 @@ function renderDashboard() {
   const present = new Set(rows.map((r) => r.term || 'unset'));
   if (semObj) semObj.sessions.forEach((s) => present.add(s.term));
   if (state.filters.term !== 'all') present.add(state.filters.term);
+  const showDegreeFilter =
+    state.student !== 'all'
+      ? clientDegrees(client).length > 1
+      : clients.some((c) => clientDegrees(c).length > 1);
+  $('#degree-filter-wrap').hidden = !showDegreeFilter;
+  if (!showDegreeFilter && state.filters.degree !== 'all') state.filters.degree = 'all';
   const terms = [...COURSE_TERMS.filter((t) => present.has(t)), ...(present.has('unset') ? ['unset'] : [])];
   $('#term-chips').innerHTML = ['all', ...terms]
     .map(
@@ -313,6 +318,7 @@ function renderDashboard() {
 }
 
 const fieldConfig = {
+  degree: { values: DEGREES, empty: 'Set degree', label: 'Degree' },
   term: { values: COURSE_TERMS, empty: 'Set term', label: 'Term' },
   status: { values: STATUSES, empty: 'Set status', label: 'Status' },
   grade: { values: GRADE_LETTERS, empty: 'Set grade', label: 'Grade' },
@@ -321,19 +327,22 @@ const fieldConfig = {
 };
 function fieldSelect(course, field) {
   const config = fieldConfig[field];
-  let tone = !course[field] ? ' is-empty' : '';
-  if (field === 'term' && course.term) tone += ' is-term';
-  if (field === 'status' && course.status === 'Completed') tone += ' is-good';
+  const client = clientByName(course.student);
+  const degrees = clientDegrees(client);
+  const value = field === 'degree' && degrees.length === 1 ? degrees[0].degree : course[field];
+  const allowed = field === 'degree' && degrees.length > 1 ? degrees.map((d) => d.degree) : config.values;
+  let tone = !value ? ' is-empty' : '';
+  if (field === 'term' && value) tone += ' is-term';
+  if (field === 'degree' && value) tone += ' is-term';
+  if (field === 'status' && value === 'Completed') tone += ' is-good';
   if (field === 'status' && metrics([course]).inProgress) tone += ' is-warm';
-  if (field === 'grade' && course.grade) tone += ' is-grade';
-  if (['paymentStatus', 'paidToFahad'].includes(field) && ['Paid', 'Paid in advance'].includes(course[field])) tone += ' is-good';
-  if (['paymentStatus', 'paidToFahad'].includes(field) && ['Unpaid', 'Pending', 'Partial'].includes(course[field])) tone += ' is-warm';
+  if (field === 'grade' && value) tone += ' is-grade';
+  if (['paymentStatus', 'paidToFahad'].includes(field) && ['Paid', 'Paid in advance'].includes(value)) tone += ' is-good';
+  if (['paymentStatus', 'paidToFahad'].includes(field) && ['Unpaid', 'Pending', 'Partial'].includes(value)) tone += ' is-warm';
   const label = `${config.label} for ${esc(course.course)}, ${esc(course.student)}`;
-  const select = `<select class="field-select${tone}" data-id="${course.id}" data-field="${field}" aria-label="${label}">${options(
-    config.values,
-    course[field],
-    config.empty
-  )}</select>`;
+  const select = `<select class="field-select${tone}" data-id="${course.id}" data-field="${field}" aria-label="${label}"${
+    field === 'degree' && degrees.length === 1 ? ' disabled' : ''
+  }>${options(allowed, value, config.empty)}</select>`;
   return field === 'term'
     ? `<div class="term-field">${select}<button class="year-hint" data-edit="${course.id}" aria-label="Edit year for ${esc(
         course.course
@@ -355,9 +364,10 @@ const actionButtons = (course) =>
 
 function renderTable(courses) {
   const all = courses.length && courses.every((c) => state.selected.has(c.id));
+  const showDegree = courses.some((c) => clientDegrees(clientByName(c.student)).length > 1 || c.degree);
   return `<div class="table-panel"><table class="course-table"><thead><tr>
     <th class="col-select"><input type="checkbox" data-select-all aria-label="Select all visible courses"${all ? ' checked' : ''}></th>
-    <th class="col-number">#</th><th>Course</th><th>Client</th><th>Term</th><th>Status</th><th>Grade</th><th>Payment</th>
+    <th class="col-number">#</th><th>Course</th><th>Client</th>${showDegree ? '<th>Degree</th>' : ''}<th>Term</th><th>Status</th><th>Grade</th><th>Payment</th>
     <th class="col-amount">Amount</th><th>To Fahad</th><th class="col-actions"><span class="sr-only">Actions</span></th>
   </tr></thead><tbody>${courses
     .map(
@@ -370,6 +380,7 @@ function renderTable(courses) {
         course.title ? `<small>${esc(course.title)}</small>` : ''
       }</button></td>
       <td>${studentBadge(course.student)}</td>
+      ${showDegree ? `<td>${fieldSelect(course, 'degree')}</td>` : ''}
       <td>${fieldSelect(course, 'term')}</td><td>${fieldSelect(course, 'status')}</td><td>${fieldSelect(course, 'grade')}</td>
       <td>${fieldSelect(course, 'paymentStatus')}</td><td class="col-amount">${amountInput(course)}</td>
       <td>${fieldSelect(course, 'paidToFahad')}</td><td class="col-actions">${actionButtons(course)}</td></tr>`
@@ -378,18 +389,20 @@ function renderTable(courses) {
 }
 function renderCardsView(courses) {
   return `<div class="course-card-grid">${courses
-    .map(
-      (course) => `<article class="course-card">
+    .map((course) => {
+      const showDegree = clientDegrees(clientByName(course.student)).length > 1 || course.degree;
+      const fields = [...(showDegree ? ['degree'] : []), 'term', 'status', 'grade', 'paymentStatus', 'paidToFahad'];
+      return `<article class="course-card">
       <div class="course-card-heading"><button class="course-link" data-edit="${course.id}"><b>${esc(course.course)}</b>${
         course.title ? `<small>${esc(course.title)}</small>` : ''
       }</button>${studentBadge(course.student)}</div>
-      <div class="course-card-fields">${['term', 'status', 'grade', 'paymentStatus', 'paidToFahad']
+      <div class="course-card-fields">${fields
         .map((f) => `<div class="card-field"><span>${fieldConfig[f].label}</span>${fieldSelect(course, f)}</div>`)
         .join('')}<div class="card-field"><span>Amount</span>${amountInput(course)}</div></div>
       <div class="course-card-footer"><label class="check"><input type="checkbox" data-select="${course.id}"${
         state.selected.has(course.id) ? ' checked' : ''
-      }> Select</label>${actionButtons(course)}</div></article>`
-    )
+      }> Select</label>${actionButtons(course)}</div></article>`;
+    })
     .join('')}</div>`;
 }
 const emptyState = (symbol, title, text, action, label) =>
@@ -477,6 +490,7 @@ function populateControls() {
     ['filter-grade', GRADE_LETTERS, 'All grades'],
     ['filter-payment', PAYMENTS, 'All payments'],
     ['filter-fahad', FAHAD, 'All'],
+    ['filter-degree', DEGREES, 'All degrees'],
   ])
     $('#' + id).innerHTML =
       `<option value="all">${label}</option>` +
@@ -489,6 +503,7 @@ function populateControls() {
     ['course-grade', GRADE_LETTERS],
     ['course-payment', PAYMENTS],
     ['course-fahad', FAHAD],
+    ['course-degree', DEGREES],
     ['bulk-status', STATUSES],
   ])
     $('#' + id).innerHTML = options(values);
@@ -521,12 +536,13 @@ function openCourse(id = null) {
   if (course) {
     if (![...$('#course-student').options].some((o) => o.value === course.student))
       $('#course-student').insertAdjacentHTML('beforeend', `<option value="${esc(course.student)}">${esc(course.student)}</option>`);
-    for (const field of ['course', 'title', 'instructor', 'student', 'term', 'status', 'grade', 'paymentStatus', 'paymentAmount', 'paidToFahad', 'year'])
+    for (const field of ['course', 'title', 'instructor', 'student', 'term', 'status', 'grade', 'paymentStatus', 'paymentAmount', 'paidToFahad', 'year', 'degree'])
       form.elements.namedItem(field).value = course[field] ?? '';
   } else {
     if (state.student !== 'all') form.elements.namedItem('student').value = state.student;
     applyCourseClientDefaults(false);
   }
+  updateCourseDegreeControl(course);
   updateCourseRateHint();
   $('#course-dialog-title').textContent = course ? 'Course details' : 'Add course';
   $('#course-submit').textContent = course ? 'Save changes' : 'Add course';
@@ -550,6 +566,32 @@ function openCourse(id = null) {
     : '';
   $('#course-dialog').showModal();
   $('#course-code').focus();
+}
+function updateCourseDegreeControl(course = null) {
+  const client = clientByName($('#course-student').value);
+  const degrees = clientDegrees(client);
+  const select = $('#course-degree');
+  const hint = $('#course-degree-hint');
+  if (degrees.length === 1) {
+    select.innerHTML = `<option value="${esc(degrees[0].degree)}">${esc(degrees[0].degree)}’s</option>`;
+    select.value = degrees[0].degree;
+    select.disabled = true;
+    hint.textContent = 'Assigned to the only degree on this client.';
+  } else if (degrees.length > 1) {
+    select.disabled = false;
+    select.innerHTML = options(degrees.map((d) => d.degree), course?.degree || '', 'Select degree');
+    if (!course) {
+      const term = $('#course-term').value;
+      const year = Number($('#course-year').value) || null;
+      const matched = degrees.find((d) => d.terms.includes(term) && (d.year === null || year === null || d.year === year));
+      if (matched) select.value = matched.degree;
+    }
+    hint.textContent = 'Client has multiple degrees; assign this course to one.';
+  } else {
+    select.disabled = false;
+    select.innerHTML = options(DEGREES, course?.degree || '', 'Not set');
+    hint.textContent = '';
+  }
 }
 function updateCourseRateHint() {
   const client = clientByName($('#course-student').value);
@@ -579,6 +621,7 @@ function applyCourseClientDefaults(preserveEdits = true) {
 }
 $('#course-student').addEventListener('change', () => {
   if (!state.editing) applyCourseClientDefaults();
+  updateCourseDegreeControl();
   updateCourseRateHint();
 });
 for (const eventName of ['input', 'change'])
@@ -609,8 +652,12 @@ function deleteCourses(ids) {
 $('#course-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const raw = Object.fromEntries(new FormData(event.target));
+  const client = clientByName(raw.student);
+  const degrees = clientDegrees(client);
+  const degree = degrees.length === 1 ? degrees[0].degree : raw.degree || '';
   const record = {
     ...raw,
+    degree,
     id: state.editing || crypto.randomUUID(),
     course: raw.course.trim().replace(/\s+/g, ' '),
     credits: 3,
@@ -635,6 +682,64 @@ $('#course-form').addEventListener('submit', (event) => {
 });
 
 /* ---------- Client dialog ---------- */
+function renderDegreeCard(entry, index, total) {
+  return `<div class="degree-card" data-degree-index="${index}">
+    <div class="degree-card-head">
+      <label>Degree level
+        <select class="deg-level">
+          ${total === 1 ? '<option value="">Not set</option>' : ''}
+          <option value="Bachelor"${entry.degree === 'Bachelor' ? ' selected' : ''}>Bachelor’s</option>
+          <option value="Master"${entry.degree === 'Master' ? ' selected' : ''}>Master’s</option>
+        </select>
+      </label>
+      <label>Year
+        <input class="deg-year" type="number" min="2000" max="2100" step="1" placeholder="Not set" inputmode="numeric" value="${
+          entry.year ?? ''
+        }" />
+      </label>
+      <label>Rate ($)
+        <input class="deg-rate" type="number" min="0" max="100000000" step="0.01" placeholder="e.g. 130" inputmode="decimal" value="${
+          entry.rate ?? ''
+        }" />
+      </label>
+      ${total > 1 ? `<button type="button" class="icon-button danger" data-remove-degree="${index}" aria-label="Remove degree" title="Remove degree">${icon('trash')}</button>` : ''}
+    </div>
+    <div class="chip-options">${TERMS.map(
+      (term) =>
+        `<label class="chip-option"><input type="checkbox" class="deg-term" value="${term}"${
+          entry.terms.includes(term) ? ' checked' : ''
+        }><span>${termShort(term)}</span></label>`
+    ).join('')}</div>
+  </div>`;
+}
+function readDegreeCards() {
+  return [...document.querySelectorAll('#client-degrees .degree-card')].map((card) => ({
+    degree: card.querySelector('.deg-level').value,
+    year: card.querySelector('.deg-year').value === '' ? null : Number(card.querySelector('.deg-year').value),
+    rate: card.querySelector('.deg-rate').value === '' ? null : Number(card.querySelector('.deg-rate').value),
+    terms: [...card.querySelectorAll('.deg-term:checked')].map((cb) => cb.value),
+  }));
+}
+function renderDegreeCards(list) {
+  $('#client-degrees').innerHTML = list.map((d, i) => renderDegreeCard(d, i, list.length)).join('');
+  $('#add-degree-btn').hidden = list.length >= DEGREES.length;
+}
+$('#add-degree-btn').addEventListener('click', () => {
+  const current = readDegreeCards();
+  const used = new Set(current.map((d) => d.degree));
+  const nextLevel = DEGREES.find((d) => !used.has(d)) || 'Master';
+  const semester = workingSemester();
+  const today = todayISO();
+  renderDegreeCards([...current, { degree: nextLevel, year: semester?.year ?? Number(today.slice(0, 4)), rate: null, terms: [] }]);
+});
+$('#client-degrees').addEventListener('click', (event) => {
+  const btn = event.target.closest('[data-remove-degree]');
+  if (!btn) return;
+  const idx = Number(btn.dataset.removeDegree);
+  const current = readDegreeCards().filter((_, i) => i !== idx);
+  renderDegreeCards(current);
+});
+
 function openClient(name = null) {
   const client = name ? clientByName(name) : null;
   state.editingClient = client?.name || null;
@@ -643,17 +748,19 @@ function openClient(name = null) {
   const semester = workingSemester();
   const today = todayISO();
   const session = semester?.sessions.find((s) => s.start <= today && today <= s.end);
-  const selectedTerms = client ? client.terms : session ? [session.term] : [];
-  $('#client-terms').innerHTML = TERMS.map(
-    (term) =>
-      `<label class="chip-option"><input type="checkbox" name="terms" value="${term}"${
-        selectedTerms.includes(term) ? ' checked' : ''
-      }><span>${termShort(term)}</span></label>`
-  ).join('');
+  const existingDegrees = client ? clientDegrees(client) : [];
+  const initialDegrees = existingDegrees.length
+    ? existingDegrees
+    : [
+        {
+          degree: client?.degree || '',
+          year: client ? (client.year ?? null) : (semester?.year ?? Number(today.slice(0, 4))),
+          rate: client?.rate ?? null,
+          terms: client ? client.terms : session ? [session.term] : [],
+        },
+      ];
+  renderDegreeCards(initialDegrees);
   $('#client-name').value = client?.name || '';
-  $('#client-degree').value = client?.degree || '';
-  $('#client-year').value = client ? (client.year ?? '') : (semester?.year ?? Number(today.slice(0, 4)));
-  $('#client-rate').value = client?.rate ?? '';
   $('#client-title').textContent = client ? 'Edit client' : 'Add client';
   $('#client-submit').textContent = client ? 'Save client' : 'Add client';
   const preferred = client?.color || COLORS[state.clients.length % COLORS.length];
@@ -673,27 +780,42 @@ $('#client-form').addEventListener('submit', (event) => {
     const name = String(form.get('name')).trim().replace(/\s+/g, ' ');
     const previous = state.editingClient;
     const existing = clientByName(previous);
+    const rawDegrees = readDegreeCards();
+    const isUnsetSingle = rawDegrees.length === 1 && rawDegrees[0].degree === '';
     const client = {
       ...(existing?.archived ? { archived: true } : {}),
       name,
       color: form.get('color'),
-      terms: form.getAll('terms'),
-      year: form.get('year') === '' ? null : Number(form.get('year')),
-      rate: form.get('rate') === '' ? null : Number(form.get('rate')),
-      degree: form.get('degree'),
+      ...(isUnsetSingle
+        ? {
+            degree: '',
+            terms: rawDegrees[0].terms,
+            year: rawDegrees[0].year,
+            rate: rawDegrees[0].rate,
+          }
+        : {
+            degrees: rawDegrees,
+          }),
     };
     const clients = validateClients(
       previous ? state.clients.map((item) => (item.name === previous ? client : item)) : [...state.clients, client]
     );
+    const savedClient = clients.find((c) => c.name === name);
+    const savedDegrees = clientDegrees(savedClient);
+    const soleDegree = savedDegrees.length === 1 ? savedDegrees[0].degree : '';
     const courses = validateCourses(
       state.courses.map((course) => {
         if (course.student !== previous) return course;
+        const matchedDegree =
+          savedDegrees.find((d) => d.terms.includes(course.term) && (d.year === null || course.year === null || d.year === course.year)) ||
+          savedDegrees[0];
         return {
           ...course,
           student: name,
-          term: course.term || client.terms[0] || '',
-          year: course.year ?? client.year,
-          paymentAmount: course.paymentAmount ?? client.rate,
+          degree: soleDegree || course.degree || matchedDegree?.degree || '',
+          term: course.term || matchedDegree?.terms[0] || '',
+          year: course.year ?? matchedDegree?.year ?? null,
+          paymentAmount: course.paymentAmount ?? matchedDegree?.rate ?? null,
         };
       }),
       clients

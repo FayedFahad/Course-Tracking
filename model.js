@@ -13,12 +13,33 @@ export const DEGREES = ['Bachelor', 'Master'];
 export const STATUSES = ['M1', 'M2', 'M3', 'M4', 'M5', 'Draft', 'Final', 'In Progress', 'Completed', 'Planned', 'Registered'];
 export const PAYMENTS = ['Paid', 'Paid in advance', 'Pending', 'Unpaid', 'Partial'];
 export const FAHAD = ['Paid', 'Unpaid'];
-export const DEFAULT_FILTERS = { search: '', term: 'all', year: 'all', status: 'all', grade: 'all', paymentStatus: 'all', paidToFahad: 'all' };
+export const DEFAULT_FILTERS = { search: '', term: 'all', year: 'all', status: 'all', grade: 'all', paymentStatus: 'all', paidToFahad: 'all', degree: 'all' };
 const ACTIVE_STATUSES = new Set(['M1', 'M2', 'M3', 'M4', 'M5', 'Draft', 'Final', 'In Progress']);
 const validId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(value);
 const validYear = value => Number.isInteger(value) && value >= 2000 && value <= 2100;
 const cents = value => Math.round((value + Number.EPSILON) * 100);
 const normalizeTerm = value => typeof value === 'string' ? value.trim().replace(/^(Spring|Summer|Fall)[\s-]+([12])$/i, (_, season, session) => season[0].toUpperCase() + season.slice(1).toLowerCase() + '-' + session) : value;
+
+export function clientDegrees(client) {
+  if (client?.degrees?.length) return client.degrees;
+  if (client?.degree) return [{ degree: client.degree, terms: client.terms ?? [], year: client.year ?? null, rate: client.rate ?? null }];
+  return [];
+}
+
+function validateDegreeEntry(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Invalid client degree.');
+  const degree = raw.degree ?? '';
+  if (!DEGREES.includes(degree)) throw new Error('Choose Bachelor or Master for each degree.');
+  if (raw.terms !== undefined && !Array.isArray(raw.terms)) throw new Error('Degree terms must be a list.');
+  const selected = (raw.terms ?? []).map(normalizeTerm);
+  if (selected.some(term => !TERMS.includes(term))) throw new Error('Choose valid terms for each degree.');
+  const terms = TERMS.filter(term => selected.includes(term));
+  const year = raw.year ?? null;
+  if (year !== null && !validYear(year)) throw new Error('Degree years must be whole numbers between 2000 and 2100, or left unset.');
+  const rate = raw.rate ?? null;
+  if (rate !== null && (typeof rate !== 'number' || !Number.isFinite(rate) || rate < 0 || rate > 100000000)) throw new Error('Degree rates must be between 0 and 100,000,000, or left unset.');
+  return { degree, terms, year, rate: rate === null ? null : cents(rate) / 100 };
+}
 
 export function validateClients(input) {
   if (!Array.isArray(input) || input.length > 200) throw new Error('Keep up to 200 clients.');
@@ -31,6 +52,31 @@ export function validateClients(input) {
     if (key === 'all') throw new Error('Choose a more specific client name than “All”; it is reserved for the client filter.');
     if (names.has(key)) throw new Error('A client with this name already exists.');
     if (!COLORS.includes(raw.color)) throw new Error('Choose an available client color.');
+    if (raw.archived !== undefined && typeof raw.archived !== 'boolean') throw new Error('Invalid client archive setting.');
+    names.add(key);
+
+    if (raw.degrees !== undefined) {
+      if (!Array.isArray(raw.degrees) || raw.degrees.length > 10) throw new Error('Client degrees must be a list of up to 10 degrees.');
+      const degrees = raw.degrees.map(validateDegreeEntry);
+      const seenLevels = new Set();
+      for (let i = 0; i < degrees.length; i++) {
+        if (seenLevels.has(degrees[i].degree)) throw new Error('A client can only have one ' + degrees[i].degree + ' degree entry.');
+        seenLevels.add(degrees[i].degree);
+        for (let j = i + 1; j < degrees.length; j++) {
+          if (degrees[i].year === degrees[j].year && degrees[i].terms.some(t => degrees[j].terms.includes(t))) {
+            throw new Error('A client cannot take concurrent degrees in the same term.');
+          }
+        }
+      }
+      if (degrees.length) {
+        const unionTerms = TERMS.filter(term => degrees.some(d => d.terms.includes(term)));
+        return {
+          name, color: raw.color, terms: unionTerms, year: degrees[0].year, rate: degrees[0].rate,
+          degree: degrees[0].degree, degrees, ...(raw.archived ? { archived: true } : {})
+        };
+      }
+    }
+
     let selectedTerms;
     if (raw.terms === undefined) {
       const legacyTerm = normalizeTerm(raw.term ?? '');
@@ -48,8 +94,6 @@ export function validateClients(input) {
     if (rate !== null && (typeof rate !== 'number' || !Number.isFinite(rate) || rate < 0 || rate > 100000000)) throw new Error('Client rates must be between 0 and 100,000,000, or left unset.');
     const degree = raw.degree ?? '';
     if (degree !== '' && !DEGREES.includes(degree)) throw new Error('Choose Bachelor or Master, or leave the degree unset.');
-    if (raw.archived !== undefined && typeof raw.archived !== 'boolean') throw new Error('Invalid client archive setting.');
-    names.add(key);
     return { name, color: raw.color, terms, year, rate: rate === null ? null : cents(rate) / 100, degree, ...(raw.archived ? { archived: true } : {}) };
   });
 }
@@ -57,8 +101,9 @@ export function validateClients(input) {
 export function courseDefaultsForClient(client, preferredTerm = '') {
   const [validated] = validateClients([client]);
   const preferred = normalizeTerm(preferredTerm);
+  const match = validated.degrees?.find(d => d.terms.includes(preferred));
   const term = validated.terms.includes(preferred) ? preferred : validated.terms[0] || '';
-  return { term, year: validated.year, paymentAmount: validated.rate };
+  return { term, year: match ? match.year : validated.year, paymentAmount: match ? match.rate : validated.rate };
 }
 
 export function removeClientData(clients, courses, name) {
@@ -110,7 +155,7 @@ export function filterCourses(courses, inputFilters = DEFAULT_FILTERS, student =
     if (student !== 'all' && course.student !== student) return false;
     if (query && ![course.course, course.title, course.student].join(' ').toLowerCase().includes(query)) return false;
     if (filters.year !== 'all' && (filters.year === 'unset' ? course.year != null : String(course.year) !== String(filters.year))) return false;
-    return ['term', 'status', 'grade', 'paymentStatus', 'paidToFahad'].every(field => {
+    return ['term', 'status', 'grade', 'paymentStatus', 'paidToFahad', 'degree'].every(field => {
       const value = field === 'term' ? normalizeTerm(filters[field]) : filters[field];
       const actual = field === 'term' ? normalizeTerm(course[field]) : course[field];
       return !value || value === 'all' || (value === 'unset' ? !actual : actual === value);
@@ -151,7 +196,9 @@ export function validateCourses(input, clients) {
         return { at: entry.at, status: entry.status };
       });
     }
-    return { ...(history?.length ? { history } : {}), id: raw.id, course, title: title.trim(), instructor: instructor.trim(), student, credits: 3, term, year, status: raw.status, grade: raw.grade, paymentStatus: raw.paymentStatus, paymentAmount: raw.paymentAmount === null ? null : cents(raw.paymentAmount) / 100, paidToFahad: raw.paidToFahad };
+    const degree = raw.degree ?? '';
+    if (degree !== '' && !DEGREES.includes(degree)) throw new Error('A course has an invalid degree.');
+    return { ...(history?.length ? { history } : {}), ...(degree ? { degree } : {}), id: raw.id, course, title: title.trim(), instructor: instructor.trim(), student, credits: 3, term, year, status: raw.status, grade: raw.grade, paymentStatus: raw.paymentStatus, paymentAmount: raw.paymentAmount === null ? null : cents(raw.paymentAmount) / 100, paidToFahad: raw.paidToFahad };
   });
 }
 

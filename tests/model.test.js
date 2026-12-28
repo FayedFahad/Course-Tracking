@@ -329,3 +329,35 @@ test('undo validates current ownership and restores only the deleted client cour
   assert.throws(() => restoreClientData([], [], client, [course({ student: 'Blair' })]), /unknown client/);
   assert.throws(() => restoreClientData([], [course({})], client, []), /unknown client/);
 });
+
+test('clients support multiple non-concurrent degrees and reject overlapping terms', () => {
+  const [client] = validateClients([{
+    name: 'Armond',
+    color: 'teal',
+    degrees: [
+      { degree: 'Bachelor', terms: ['Fall-1', 'Fall-2'], year: 2026, rate: 120 },
+      { degree: 'Master', terms: ['Spring-1'], year: 2027, rate: 150 }
+    ]
+  }]);
+  assert.equal(client.degrees.length, 2);
+  assert.deepEqual(client.terms, ['Spring-1', 'Fall-1', 'Fall-2']);
+  assert.throws(() => validateClients([{
+    name: 'Armond',
+    color: 'teal',
+    degrees: [
+      { degree: 'Bachelor', terms: ['Fall-1', 'Fall-2'], year: 2026, rate: 120 },
+      { degree: 'Master', terms: ['Fall-2'], year: 2026, rate: 150 }
+    ]
+  }]), /concurrent degrees/);
+});
+
+test('courses preserve optional degree assignment and filter by degree', () => {
+  const [client] = validateClients([{ name: 'Armond', color: 'teal' }]);
+  const rows = validateInputCourses([
+    course({ id: 'c1', student: 'Armond', degree: 'Bachelor' }),
+    course({ id: 'c2', student: 'Armond', degree: 'Master' })
+  ], [client]);
+  assert.equal(rows[0].degree, 'Bachelor');
+  assert.equal(filterCourses(rows, { ...DEFAULT_FILTERS, degree: 'Master' }, 'Armond').length, 1);
+  assert.throws(() => validateInputCourses([course({ id: 'c3', student: 'Armond', degree: 'PhD' })], [client]), /invalid degree/);
+});

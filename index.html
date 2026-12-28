@@ -198,6 +198,10 @@
               <span class="filter-label">To Fahad</span>
               <select id="filter-fahad" data-filter="paidToFahad"></select>
             </label>
+            <label class="filter-group" id="degree-filter-wrap">
+              <span class="filter-label">Degree</span>
+              <select id="filter-degree" data-filter="degree"></select>
+            </label>
             <div class="filter-end">
               <button id="clear-filters" class="text-button" hidden>Clear filters</button>
               <span id="result-count" class="result-count" role="status"></span>
@@ -344,6 +348,10 @@
             <span id="course-rate-hint" class="field-help"></span>
           </label>
           <label>Paid to Fahad<select name="paidToFahad" id="course-fahad"></select></label>
+          <label id="course-degree-wrap">Degree
+            <select name="degree" id="course-degree"></select>
+            <span id="course-degree-hint" class="field-help"></span>
+          </label>
         </div>
         <section id="course-history" class="course-history" hidden></section>
         <p id="form-error" class="form-error" role="alert" hidden></p>
@@ -367,19 +375,16 @@
           <label class="full-width">Client name <span class="required">*</span>
             <input id="client-name" name="name" required maxlength="60" placeholder="Enter client name" autocomplete="off" />
           </label>
-          <label>Degree level
-            <select id="client-degree" name="degree">
-              <option value="">Not set</option><option value="Bachelor">Bachelor’s</option><option value="Master">Master’s</option>
-            </select>
-          </label>
-          <label>Default year<input id="client-year" name="year" type="number" min="2000" max="2100" step="1" placeholder="Not set" inputmode="numeric" /></label>
-          <label class="full-width">Rate per course ($)
-            <input id="client-rate" name="rate" type="number" min="0" max="100000000" step="0.01" placeholder="e.g. 120" inputmode="decimal" />
-          </label>
         </div>
-        <fieldset class="client-terms">
-          <legend>Terms</legend>
-          <div id="client-terms" class="chip-options"></div>
+        <fieldset class="client-degrees-section">
+          <div class="degrees-head">
+            <legend>Degrees</legend>
+            <button type="button" id="add-degree-btn" class="button button-outline button-small">
+              <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg><span>Add degree</span>
+            </button>
+          </div>
+          <p class="field-help">A client cannot take two degrees in the same term.</p>
+          <div id="client-degrees" class="client-degrees"></div>
         </fieldset>
         <fieldset class="color-picker">
           <legend>Color</legend>

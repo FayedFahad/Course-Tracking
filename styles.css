@@ -38,8 +38,13 @@
   --purple: #6b4e8d;
   --amber: #a86200;
   --shadow: 0 12px 32px -12px rgb(15 35 39 / 0.2), 0 2px 6px -2px rgb(15 35 39 / 0.08);
+  --glass: color-mix(in oklab, var(--surface), transparent 18%);
+  --glass-border: color-mix(in oklab, #ffffff, var(--line-strong) 55%);
+  --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.72);
+  --glass-shadow: var(--glass-highlight), 0 10px 28px -16px rgb(15 35 39 / 0.22), 0 2px 6px -2px rgb(15 35 39 / 0.06);
+  --glass-shadow-hover: var(--glass-highlight), 0 18px 36px -16px rgb(15 35 39 / 0.28), 0 4px 12px -4px rgb(15 107 117 / 0.14);
   --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234b676d' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
-  --radius: 12px;
+  --radius: 14px;
   --display: 'Public Sans', 'Segoe UI', sans-serif;
   --sans: 'Public Sans', 'Segoe UI', sans-serif;
 }
@@ -75,6 +80,11 @@
   --purple: #bda4e8;
   --amber: #f0b45c;
   --shadow: 0 16px 40px -12px rgb(0 0 0 / 0.6), 0 2px 8px -2px rgb(0 0 0 / 0.4);
+  --glass: color-mix(in oklab, var(--surface), transparent 18%);
+  --glass-border: color-mix(in oklab, #ffffff, transparent 88%);
+  --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.1);
+  --glass-shadow: var(--glass-highlight), 0 14px 34px -16px rgb(0 0 0 / 0.65);
+  --glass-shadow-hover: var(--glass-highlight), 0 20px 42px -14px rgb(0 0 0 / 0.78), 0 0 0 1px color-mix(in oklab, var(--accent), transparent 68%);
   --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2393b0b5' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
 }
 
@@ -91,11 +101,22 @@ body {
   margin: 0;
   min-height: 100vh;
   overflow-x: clip;
-  background: var(--bg);
+  background:
+    radial-gradient(920px 460px at 10% -8%, rgb(15 107 117 / 0.12), transparent 64%),
+    radial-gradient(780px 420px at 90% 0%, rgb(19 122 82 / 0.08), transparent 62%),
+    var(--bg);
+  background-attachment: fixed;
   color: var(--ink);
   font: 14px/1.5 var(--sans);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
+}
+:root[data-theme='night'] body {
+  background:
+    radial-gradient(920px 460px at 12% -8%, rgb(56 178 172 / 0.16), transparent 64%),
+    radial-gradient(780px 420px at 88% 0%, rgb(82 209 152 / 0.1), transparent 62%),
+    var(--bg);
+  background-attachment: fixed;
 }
 button,
 input,
@@ -483,21 +504,32 @@ input[type='checkbox'] {
   font: 600 14px var(--display);
 }
 
-/* ---------- Top bar · Deep Slate-Teal Shell ---------- */
+/* ---------- Top bar · Deep Slate-Teal Liquid Glass ---------- */
 .topbar {
   position: sticky;
-  top: 0;
+  top: 12px;
   z-index: 20;
   display: flex;
   align-items: center;
-  gap: 24px;
-  min-height: 64px;
-  padding: 0 32px;
-  border-bottom: 1px solid var(--shell-line);
-  background: color-mix(in oklab, var(--shell), transparent 5%);
+  gap: 20px;
+  width: min(1320px, calc(100% - 32px));
+  min-height: 62px;
+  margin: 12px auto 0;
+  padding: 8px 14px 8px 18px;
+  border: 1px solid color-mix(in oklab, #ffffff, transparent 84%);
+  border-radius: 18px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--shell), transparent 10%) 0%,
+    color-mix(in oklab, var(--shell), transparent 18%) 100%
+  );
   color: var(--shell-ink);
-  backdrop-filter: blur(18px) saturate(1.4);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.75);
+  -webkit-backdrop-filter: blur(22px) saturate(1.75);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    inset 0 -1px 0 rgb(0 0 0 / 0.22),
+    0 14px 36px -14px rgb(8 24 28 / 0.42);
 }
 .brand {
   display: inline-flex;
@@ -511,35 +543,49 @@ input[type='checkbox'] {
 .brand-mark {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: var(--accent);
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--accent), #fff 16%), var(--accent));
   color: var(--accent-ink);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 6px 16px -6px color-mix(in oklab, var(--accent), transparent 20%);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.brand:hover .brand-mark {
+  transform: scale(1.06);
 }
 .main-nav {
   display: flex;
   align-items: center;
   gap: 4px;
+  padding: 4px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.18);
 }
 .main-nav a {
   display: flex;
   align-items: center;
-  min-height: 36px;
+  min-height: 34px;
   padding: 0 14px;
   border-radius: 8px;
   color: var(--shell-muted);
   font-weight: 500;
-  transition: background-color 0.15s, color 0.15s;
+  transition: background-color 0.18s, color 0.18s, box-shadow 0.18s, transform 0.12s;
 }
 .main-nav a:hover {
   color: var(--shell-ink);
-  background: color-mix(in oklab, var(--shell-active), transparent 40%);
+  background: rgb(255 255 255 / 0.08);
 }
 .main-nav a[aria-current='page'] {
-  background: var(--shell-active);
+  background: color-mix(in oklab, var(--shell-active), #ffffff 8%);
   color: #ffffff;
   font-weight: 600;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    0 3px 10px -4px rgb(0 0 0 / 0.35);
 }
 .topbar-tools {
   display: flex;
@@ -557,32 +603,44 @@ input[type='checkbox'] {
   gap: 8px;
   min-height: 36px;
   padding: 0 12px;
-  border: 1px solid var(--shell-line);
-  border-radius: 8px;
-  background: color-mix(in oklab, var(--shell-active), transparent 55%);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.08);
   color: var(--shell-ink);
   font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
-  transition: background-color 0.15s, border-color 0.15s;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
+  transition: background-color 0.18s, border-color 0.18s, transform 0.12s;
 }
 .theme-toggle:hover {
-  background: var(--shell-active);
-  border-color: var(--shell-muted);
+  background: rgb(255 255 255 / 0.15);
+  border-color: rgb(255 255 255 / 0.26);
+}
+.theme-toggle .icon {
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.theme-toggle:hover .icon {
+  transform: rotate(-18deg) scale(1.08);
 }
 .topbar .menu summary {
-  border-color: var(--shell-line);
-  border-radius: 8px;
-  background: color-mix(in oklab, var(--shell-active), transparent 55%);
+  border-color: rgb(255 255 255 / 0.14);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.08);
   color: var(--shell-ink);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
 }
 .topbar .menu summary:hover,
 .topbar .menu[open] summary {
-  background: var(--shell-active);
+  background: rgb(255 255 255 / 0.16);
   color: #ffffff;
 }
 .topbar .menu-panel {
   color: var(--ink);
+  background: var(--glass);
+  border-color: var(--glass-border);
+  backdrop-filter: blur(22px) saturate(1.7);
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
 }
 .theme-toggle .icon {
   width: 16px;
@@ -851,14 +909,55 @@ input[type='checkbox'] {
   gap: 16px;
   margin-bottom: 18px;
 }
+.card,
+.filters,
+.table-panel,
+.panel,
+.client-overview,
+.course-card,
+.semester-card,
+.summary-strip {
+  background: var(--glass);
+  border-color: var(--glass-border);
+  backdrop-filter: blur(18px) saturate(1.55);
+  -webkit-backdrop-filter: blur(18px) saturate(1.55);
+  box-shadow: var(--glass-shadow);
+}
 .card {
   display: flex;
   flex-direction: column;
   min-width: 0;
   padding: 18px 20px 20px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius);
-  background: var(--surface);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s;
+  animation: card-in 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.cards .card:nth-child(2) {
+  animation-delay: 45ms;
+}
+.cards .card:nth-child(3) {
+  animation-delay: 90ms;
+}
+.cards .card:nth-child(4) {
+  animation-delay: 135ms;
+}
+.card:hover,
+.course-card:hover,
+.semester-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--glass-shadow-hover);
+  border-color: color-mix(in oklab, var(--accent), var(--glass-border) 68%);
+}
+.course-card,
+.semester-card {
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s;
+}
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
 }
 .card-head {
   display: flex;
@@ -1113,9 +1212,18 @@ input[type='checkbox'] {
 .result-count b {
   color: var(--ink);
 }
+.workspace > [data-page]:not([hidden]) {
+  animation: page-in 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
 .bulk-toolbar {
   position: sticky;
-  top: 72px;
+  top: 84px;
   z-index: 10;
   display: flex;
   align-items: center;
@@ -1188,8 +1296,11 @@ input[type='checkbox'] {
 .course-table tbody tr:last-child td {
   border-bottom: 0;
 }
+.course-table tbody tr {
+  transition: background-color 0.14s ease;
+}
 .course-table tbody tr:hover {
-  background: color-mix(in oklab, var(--surface-2), transparent 30%);
+  background: color-mix(in oklab, var(--accent-soft), transparent 45%);
 }
 .course-table tr.is-selected {
   background: var(--accent-soft);
@@ -1425,6 +1536,14 @@ input[type='checkbox'] {
   gap: 16px;
   padding: 14px 18px;
   border-bottom: 1px solid var(--line);
+  transition: background-color 0.15s ease;
+}
+.client-row > .icon {
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), color 0.15s;
+}
+.client-row:hover > .icon {
+  transform: translateX(3px);
+  color: var(--accent-text);
 }
 .client-row:last-child {
   border-bottom: 0;
@@ -1538,7 +1657,8 @@ input[type='checkbox'] {
 .attempts {
   display: grid;
   padding: 4px 18px 14px;
-  background: var(--surface-2);
+  background: color-mix(in oklab, var(--surface-2), transparent 30%);
+  animation: page-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .attempt {
   display: grid;
@@ -1699,18 +1819,21 @@ input[type='checkbox'] {
   width: min(640px, calc(100vw - 32px));
   max-height: calc(100vh - 48px);
   padding: 24px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--glass-border);
   border-radius: 18px;
-  background: var(--surface);
+  background: color-mix(in oklab, var(--surface), transparent 8%);
   color: var(--ink);
-  box-shadow: var(--shadow);
+  backdrop-filter: blur(24px) saturate(1.7);
+  -webkit-backdrop-filter: blur(24px) saturate(1.7);
+  box-shadow: var(--glass-highlight), var(--shadow);
 }
 .dialog[open] {
-  animation: pop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: pop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .dialog::backdrop {
-  background: rgb(10 12 20 / 0.45);
-  backdrop-filter: blur(2px);
+  background: rgb(8 20 24 / 0.48);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 .dialog-narrow {
   width: min(440px, calc(100vw - 32px));
@@ -2058,14 +2181,14 @@ legend {
 }
 @media (max-width: 760px) {
   .topbar {
-    top: 0;
+    top: 8px;
     flex-wrap: wrap;
     gap: 8px 12px;
-    width: 100%;
+    width: calc(100% - 20px);
     min-height: 0;
-    margin: 0;
-    padding: 10px 16px;
-    border-radius: 0;
+    margin: 8px auto 0;
+    padding: 10px 12px;
+    border-radius: 16px;
   }
   .main-nav {
     order: 3;
@@ -2186,10 +2309,22 @@ legend {
 }
 @media (prefers-reduced-motion: reduce) {
   .bar i,
+  .card,
+  .attempts,
+  .workspace > [data-page],
   .menu-panel,
   .dialog[open],
   .toast {
     animation: none !important;
+  }
+  .card:hover,
+  .course-card:hover,
+  .semester-card:hover,
+  .brand:hover .brand-mark,
+  .theme-toggle:hover .icon,
+  .client-row:hover > .icon,
+  .button:active {
+    transform: none !important;
   }
   *,
   *::before,

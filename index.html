@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta name="robots" content="noindex, nofollow" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f4f5f8" />
     <meta
@@ -58,24 +59,10 @@
     <div id="boot" class="boot" role="status">Opening Course Ledger…</div>
 
     <main id="auth-page" class="auth-page" hidden>
-      <form id="auth-form" class="auth-card">
-        <span class="brand"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-book" /></svg></span>Course Ledger</span>
-        <h1 id="auth-title">Sign in</h1>
-        <p id="auth-intro">Use your tracker account on any device.</p>
-        <label>Email address<input id="auth-email" type="email" autocomplete="email" required maxlength="254" /></label>
-        <label id="password-label">Password<input id="auth-password" type="password" autocomplete="current-password" required /></label>
-        <button class="button button-primary" id="auth-submit" type="submit">Sign in</button>
-        <p id="auth-message" class="auth-message" role="status"></p>
-        <div class="auth-links">
-          <button type="button" id="auth-switch" class="text-button">First visit? Create an account</button>
-          <button type="button" id="auth-reset" class="text-button">Forgot password?</button>
-        </div>
-      </form>
-      <div id="account-problem" class="auth-card" hidden>
+      <div class="auth-card">
         <h1>Workspace access</h1>
         <p id="account-error" role="alert"></p>
         <button class="button button-primary" id="retry-load">Try again</button>
-        <button class="text-button" data-account-exit>Sign out</button>
       </div>
       <button id="open-local" class="text-button" hidden>Open this device’s tracker</button>
       <button type="button" class="icon-button auth-theme" data-theme-toggle title="Night mode">
@@ -105,10 +92,9 @@
               <svg class="icon" aria-hidden="true"><use href="#i-user" /></svg>
             </summary>
             <div class="menu-panel">
-              <button type="button" id="account-button">
-                <svg class="icon" aria-hidden="true"><use href="#i-user" /></svg><span id="account-label">Account</span>
+              <button type="button" id="open-shared" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#i-users" /></svg>Open shared tracker
               </button>
-              <hr />
               <button type="button" id="export-button">
                 <svg class="icon" aria-hidden="true"><use href="#i-download" /></svg>Export backup
               </button>
@@ -286,18 +272,6 @@
         </section>
       </main>
     </div>
-
-    <dialog id="account-dialog" class="dialog dialog-narrow" aria-labelledby="account-title">
-      <div class="dialog-heading">
-        <div><h2 id="account-title">Workspace account</h2><p id="account-info"></p></div>
-        <button class="icon-button" data-close="account-dialog" aria-label="Close account">
-          <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
-        </button>
-      </div>
-      <div class="dialog-footer">
-        <button class="button button-outline" data-account-exit>Sign out</button>
-      </div>
-    </dialog>
 
     <dialog id="grade-dialog" class="dialog" aria-labelledby="grade-title">
       <div class="dialog-heading">

@@ -1,0 +1,35 @@
+About Course Ledger and its intended use
+
+I use Course Ledger to keep track of my clients' UMPI YourPace courses. When I
+open it, I want to know what is happening now, what is coming next, and how
+much work I have completed across all clients. I also want to be able to look
+up a past client's details long after their session ends.
+
+Dashboard and calendar
+I start on the Dashboard to see the current academic session, check course
+progress, and see the next important date. When I need to look further ahead
+or check a past session, I open the Calendar. It includes the UMPI YourPace
+academic calendars for 2024-2025, 2025-2026, and 2026-2027.
+
+Client records
+In Clients, I can add a client, open their courses, and update details such
+as the semester, progress, grade, or payment status. I can add, edit, or
+remove records directly on the website. When I finish working with a client,
+I can archive them and later find their details using the Archived clients
+filter.
+
+Course history
+The Courses tab answers two questions: How many courses have I completed in
+total, and how many different courses have I completed? For example, if I
+complete the same course for three clients, that counts as three completions,
+one distinct course, and two repeat completions. I can filter for courses
+completed more than once and expand a course to see the clients and semesters
+behind the count.
+
+Access across devices
+I can open Trackpace on my phone or computer without signing in. Anyone with
+the link can view, edit, export, or delete the shared client and payment
+records. Supabase saves changes across devices. Each browser remembers its
+own day or night mode.
+
+Website: https://trackpace.vercel.app/

@@ -1232,7 +1232,6 @@ function lock() {
     'course-history',
     'calendar-page',
     'course-student',
-    'account-info',
   ])
     $('#' + id).replaceChildren();
   $('#course-form').reset();
@@ -1244,7 +1243,7 @@ const storage = connectStorage({
   snapshot: backupData,
   exportDraft: exportData,
   confirmDiscard: (message) => window.confirm(message),
-  apply(data, owner) {
+  apply(data, shared) {
     const wasReady = ready;
     Object.assign(state, data, { storageFailed: false });
     state.selected.clear();
@@ -1253,7 +1252,7 @@ const storage = connectStorage({
     route(wasReady);
     let canMigrate = false;
     try {
-      canMigrate = Boolean(owner && localStorage.getItem(STORAGE_KEY) && !data.imports.includes(browserImportId()));
+      canMigrate = Boolean(shared && localStorage.getItem(STORAGE_KEY) && !data.imports.includes(browserImportId()));
     } catch {}
     $('#migration-notice').hidden = !canMigrate;
   },

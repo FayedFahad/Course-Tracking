@@ -1,6 +1,6 @@
 # Course Ledger
 
-The owner manages client course progress, grades, and payments from a desktop or phone. A signed-in workspace follows the owner across devices. The local development preview preserves a browser-only workflow.
+The owner manages client course progress, grades, and payments from a desktop or phone. Anyone with the site link can open and edit the same workspace across devices. The local development preview preserves a browser-only workflow.
 
 ## Dashboard and calendar
 
@@ -14,4 +14,4 @@ Count completions across all clients and all semesters. Group attempts by normal
 
 ## Storage
 
-The production app uses verified email sign-in, owner-based database access, and revision-checked saves. It supports JSON exports, older backups, course-list imports, and one-time private roster imports. Client records and private imports are excluded from the public website build.
+The production app uses one explicitly shared workspace and revision-checked saves. It supports JSON exports, older backups, course-list imports, and one-time private roster imports. Client records and private imports are excluded from the public website build.

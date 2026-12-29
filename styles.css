@@ -1395,9 +1395,19 @@ input[type='checkbox'] {
   font-weight: 600;
 }
 .field-select.is-empty {
-  border-style: dashed;
+  min-width: 68px;
+  border-color: transparent;
+  background-color: transparent;
+  background-image: none;
   color: var(--muted);
   font-weight: 500;
+}
+.course-table tbody tr:hover .field-select.is-empty,
+.field-select.is-empty:hover,
+.field-select.is-empty:focus {
+  border-color: var(--line);
+  background-color: var(--surface-2);
+  background-image: var(--chev);
 }
 .field-select.is-term,
 .field-select.is-term-1 {

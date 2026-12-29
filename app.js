@@ -318,12 +318,12 @@ function renderDashboard() {
 }
 
 const fieldConfig = {
-  degree: { values: DEGREES, empty: 'Set degree', label: 'Degree' },
-  term: { values: COURSE_TERMS, empty: 'Set term', label: 'Term' },
-  status: { values: STATUSES, empty: 'Set status', label: 'Status' },
-  grade: { values: GRADE_LETTERS, empty: 'Set grade', label: 'Grade' },
-  paymentStatus: { values: PAYMENTS, empty: 'Set payment', label: 'Payment' },
-  paidToFahad: { values: FAHAD, empty: 'Set', label: 'Paid to Fahad' },
+  degree: { values: DEGREES, empty: '', label: 'Degree' },
+  term: { values: COURSE_TERMS, empty: '', label: 'Term' },
+  status: { values: STATUSES, empty: '', label: 'Status' },
+  grade: { values: GRADE_LETTERS, empty: '', label: 'Grade' },
+  paymentStatus: { values: PAYMENTS, empty: '', label: 'Payment' },
+  paidToFahad: { values: FAHAD, empty: '', label: 'Paid to Fahad' },
 };
 function fieldSelect(course, field) {
   const config = fieldConfig[field];

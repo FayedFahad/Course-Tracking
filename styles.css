@@ -1294,6 +1294,48 @@ input[type='checkbox'] {
   text-transform: uppercase;
   white-space: nowrap;
 }
+.sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  border-radius: 6px;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  transition: color 0.15s, background-color 0.15s;
+}
+.sort-btn:hover {
+  color: var(--ink);
+  background: color-mix(in oklab, var(--ink), transparent 93%);
+}
+.sort-btn.is-asc,
+.sort-btn.is-desc {
+  color: var(--accent-text);
+}
+.sort-arrows {
+  width: 9px;
+  height: 12px;
+  flex: none;
+  fill: currentColor;
+}
+.sort-arrows path {
+  opacity: 0.35;
+  transition: opacity 0.15s;
+}
+.sort-btn:hover .sort-arrows path {
+  opacity: 0.7;
+}
+.sort-btn.is-asc .sort-arrows .up,
+.sort-btn.is-desc .sort-arrows .down {
+  opacity: 1;
+}
+.sort-btn.is-asc .sort-arrows .down,
+.sort-btn.is-desc .sort-arrows .up {
+  opacity: 0.2;
+}
 .course-table td {
   padding: 10px;
   border-bottom: 1px solid var(--line);

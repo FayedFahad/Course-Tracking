@@ -54,6 +54,7 @@ const state = {
   semester: 'all',
   student: 'all',
   filters: { ...DEFAULT_FILTERS },
+  sort: { key: null, dir: 'asc' },
   selected: new Set(),
   editing: null,
   editingClient: null,
@@ -369,13 +370,53 @@ const actionButtons = (course) =>
     course.course
   )}, ${esc(course.student)}" title="Delete">${icon('trash')}</button></div>`;
 
+const SORT_ORDERS = {
+  term: COURSE_TERMS,
+  status: STATUSES,
+  grade: GRADE_LETTERS,
+  paymentStatus: PAYMENTS,
+  paidToFahad: FAHAD,
+};
+function sortCourses(courses) {
+  const { key, dir } = state.sort;
+  if (!key) return courses;
+  const factor = dir === 'asc' ? 1 : -1;
+  const order = SORT_ORDERS[key];
+  return [...courses].sort((a, b) => {
+    const va = a[key], vb = b[key];
+    const emptyA = va === '' || va == null, emptyB = vb === '' || vb == null;
+    if (emptyA && emptyB) return 0;
+    if (emptyA) return 1;
+    if (emptyB) return -1;
+    if (key === 'paymentAmount') return (va - vb) * factor;
+    if (order) return (order.indexOf(va) - order.indexOf(vb)) * factor;
+    return String(va).localeCompare(String(vb), undefined, { numeric: true, sensitivity: 'base' }) * factor;
+  });
+}
+const SORT_COLUMNS = [
+  ['course', 'Course', ''],
+  ['student', 'Client', ''],
+  ['term', 'Term', ''],
+  ['status', 'Status', ''],
+  ['grade', 'Grade', ''],
+  ['paymentStatus', 'Payment', ''],
+  ['paymentAmount', 'Amount', 'col-amount'],
+  ['paidToFahad', 'To Fahad', ''],
+];
+function sortHeader([key, label, cls]) {
+  const active = state.sort.key === key;
+  const ariaSort = active ? (state.sort.dir === 'asc' ? 'ascending' : 'descending') : 'none';
+  const dirClass = active ? ` is-${state.sort.dir}` : '';
+  return `<th${cls ? ` class="${cls}"` : ''} aria-sort="${ariaSort}"><button type="button" class="sort-btn${dirClass}" data-sort="${key}"><span>${label}</span><svg class="sort-arrows" viewBox="0 0 10 14" aria-hidden="true"><path class="up" d="M5 1.5 8.5 5.5H1.5Z"/><path class="down" d="M5 12.5 1.5 8.5h7Z"/></svg></button></th>`;
+}
+
 function renderTable(courses) {
-  const all = courses.length && courses.every((c) => state.selected.has(c.id));
+  const rows = sortCourses(courses);
+  const all = rows.length && rows.every((c) => state.selected.has(c.id));
   return `<div class="table-panel"><table class="course-table"><thead><tr>
     <th class="col-select"><input type="checkbox" data-select-all aria-label="Select all visible courses"${all ? ' checked' : ''}></th>
-    <th class="col-number">#</th><th>Course</th><th>Client</th><th>Term</th><th>Status</th><th>Grade</th><th>Payment</th>
-    <th class="col-amount">Amount</th><th>To Fahad</th><th class="col-actions"><span class="sr-only">Actions</span></th>
-  </tr></thead><tbody>${courses
+    <th class="col-number">#</th>${SORT_COLUMNS.map(sortHeader).join('')}<th class="col-actions"><span class="sr-only">Actions</span></th>
+  </tr></thead><tbody>${rows
     .map(
       (course, index) => `<tr class="${state.selected.has(course.id) ? 'is-selected' : ''}">
       <td class="col-select"><input type="checkbox" data-select="${course.id}" aria-label="Select ${esc(course.course)}, ${esc(
@@ -995,6 +1036,14 @@ document.addEventListener('click', (event) => {
   if (!button) return;
   const action = button.dataset.action;
   if (button.dataset.close) $('#' + button.dataset.close).close();
+  if (button.dataset.sort) {
+    const key = button.dataset.sort;
+    if (state.sort.key !== key) state.sort = { key, dir: 'asc' };
+    else if (state.sort.dir === 'asc') state.sort = { key, dir: 'desc' };
+    else state.sort = { key: null, dir: 'asc' };
+    renderResults();
+    document.querySelector(`[data-sort="${key}"]`)?.focus({ preventScroll: true });
+  }
   if (button.dataset.term) {
     state.filters.term = button.dataset.term;
     state.selected.clear();
